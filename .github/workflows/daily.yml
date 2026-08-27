@@ -34,7 +34,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python bot.py
 
-      - name: Save sent news
+      - name: Save bot state
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,8 +42,8 @@ jobs:
           git add seen.json
 
           if git diff --cached --quiet; then
-            echo "No new items to save."
+            echo "No state changes."
           else
-            git commit -m "Update sent Wikimedia news"
+            git commit -m "Update WikiTechMa bot state"
             git push
           fi
