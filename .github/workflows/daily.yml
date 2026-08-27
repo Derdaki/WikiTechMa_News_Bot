@@ -2,7 +2,7 @@ name: WikiTechMa News Bot
 
 on:
   schedule:
-    - cron: "0 8 * * *"
+    - cron: "7 8 * * *"
       timezone: "Africa/Casablanca"
 
   workflow_dispatch:
@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -42,7 +42,7 @@ jobs:
           git add seen.json
 
           if git diff --cached --quiet; then
-            echo "No changes to seen.json"
+            echo "No new items to save."
           else
             git commit -m "Update sent Wikimedia news"
             git push
