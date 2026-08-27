@@ -1,1 +1,5 @@
-
+requests
+feedparser
+icalendar
+deep-translator
+tzdata
