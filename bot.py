@@ -14,6 +14,10 @@ from deep_translator import GoogleTranslator
 from bs4 import BeautifulSoup
 
 
+# =========================================================
+# SETTINGS
+# =========================================================
+
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
@@ -21,52 +25,78 @@ SEEN_FILE = "seen.json"
 
 TZ = ZoneInfo("Africa/Casablanca")
 
+# Only recent normal news
 RSS_FRESH_HOURS = 48
+
+# Tech News is weekly, so accept only the current/recent issue
 TECH_NEWS_MAX_AGE_DAYS = 8
+
+# Technical events coming within this period
 EVENT_DAYS_AHEAD = 30
+
+# Maximum number of items in one daily report
 MAX_ITEMS_PER_DAY = 5
 
 HEADERS = {
     "User-Agent": (
-        "WikiTechMa-News-Bot/4.0 "
+        "WikiTechMa-News-Bot/5.0 "
         "(Wikimedia technical community news bot)"
     )
 }
 
 
+# =========================================================
+# FILTERS
+# =========================================================
+
+# These MUST appear as real words/phrases in the TITLE.
 TECH_TITLE_KEYWORDS = [
     "mediawiki",
     "tech news",
     "technical",
+    "technical news",
+    "technology",
     "developer",
     "developers",
+    "developer tools",
+    "developer tooling",
     "engineering",
     "software",
     "toolforge",
     "wikimedia cloud",
     "cloud services",
     "api",
+    "rest api",
+    "web api",
     "phabricator",
     "parsoid",
     "visualeditor",
+    "wikidata",
+    "abstract wikipedia",
+    "wikifunctions",
     "security",
+    "cybersecurity",
     "privacy",
     "database",
+    "databases",
     "infrastructure",
-    "datacenter",
     "data center",
+    "datacenter",
     "interface",
     "extension",
+    "extensions",
     "javascript",
     "python",
     "lua",
-    "wikidata",
-    "abstract wikipedia",
     "machine learning",
     "artificial intelligence",
+    "ai",
+    "search system",
+    "authentication",
 ]
 
 
+# Only genuinely major Foundation/institutional changes.
 MAJOR_FOUNDATION_TITLE_KEYWORDS = [
     "board of trustees",
     "chief executive officer",
@@ -75,38 +105,42 @@ MAJOR_FOUNDATION_TITLE_KEYWORDS = [
     "executive director",
     "leadership",
     "annual plan",
-    "strategy",
     "strategic plan",
+    "strategy",
     "governance",
     "restructuring",
     "organizational change",
     "organisation change",
     "security incident",
     "data breach",
-    "lawsuit",
     "legal action",
+    "lawsuit",
     "major partnership",
     "product and technology",
     "budget",
 ]
 
 
+# Technical upcoming events.
 TECH_EVENT_TITLE_KEYWORDS = [
     "hackathon",
     "technical",
     "technology",
     "developer",
     "developers",
+    "developer conference",
     "engineering",
     "mediawiki",
     "toolforge",
     "wikimedia cloud",
     "wikidata",
+    "wikifunctions",
     "programming",
     "coding",
 ]
 
 
+# Things that indicate a broken translation/source response.
 BAD_TEXT_MARKERS = [
     "error 500",
     "server error",
@@ -120,25 +154,41 @@ BAD_TEXT_MARKERS = [
 ]
 
 
+# =========================================================
+# TEXT HELPERS
+# =========================================================
+
 def clean_text(text):
     if not text:
         return ""
 
     text = html.unescape(str(text))
+
     text = re.sub(
         r"<script.*?>.*?</script>",
         " ",
         text,
         flags=re.I | re.S
     )
+
     text = re.sub(
         r"<style.*?>.*?</style>",
         " ",
         text,
         flags=re.I | re.S
     )
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"\s+", " ", text)
+
+    text = re.sub(
+        r"<[^>]+>",
+        " ",
+        text
+    )
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    )
 
     return text.strip()
 
@@ -156,18 +206,63 @@ def is_bad_text(text):
     if not text:
         return False
 
-    lower = text.lower()
+    lowered = text.lower()
 
     return any(
-        marker in lower
+        marker in lowered
         for marker in BAD_TEXT_MARKERS
     )
 
 
+def keyword_matches(text, keyword):
+    """
+    Match complete words/phrases only.
+
+    Example:
+    API       -> matches "New API changes"
+    API       -> does NOT match "capital"
+    AI        -> matches "AI tools"
+    AI        -> does NOT match "training"
+    """
+
+    text = text.lower()
+    keyword = keyword.lower().strip()
+
+    pattern = (
+        r"(?<![a-z0-9])"
+        + re.escape(keyword)
+        + r"(?![a-z0-9])"
+    )
+
+    return bool(
+        re.search(pattern, text)
+    )
+
+
+def title_has_keyword(title, keywords):
+    return any(
+        keyword_matches(
+            title,
+            keyword
+        )
+        for keyword in keywords
+    )
+
+
 def safe_translate_ar(text):
+    """
+    Translate safely.
+
+    If the translation service fails,
+    skip the translation instead of sending an error message.
+    """
+
     text = clean_text(text)
 
-    if not text or is_bad_text(text):
+    if not text:
+        return ""
+
+    if is_bad_text(text):
         return None
 
     if contains_arabic(text):
@@ -181,32 +276,48 @@ def safe_translate_ar(text):
             target="ar"
         ).translate(text)
 
-        translated = clean_text(translated)
+        translated = clean_text(
+            translated
+        )
 
-        if not translated or is_bad_text(translated):
+        if not translated:
+            return None
+
+        if is_bad_text(translated):
             print(
-                "Translation failed or returned an error page."
+                "Translation returned an error page."
             )
             return None
 
         return translated
 
     except Exception as e:
-        print(f"Translation failed: {e}")
+        print(
+            f"Translation failed: {e}"
+        )
         return None
 
 
+# =========================================================
+# SEEN / DUPLICATE PROTECTION
+# =========================================================
+
 def make_id(item):
-    unique_value = item.get("source_id") or (
-        item.get("kind", "")
-        + "|"
-        + item.get("url", "")
-        + "|"
-        + item.get("title", "")
+    value = item.get(
+        "source_id"
     )
 
+    if not value:
+        value = (
+            item.get("kind", "")
+            + "|"
+            + item.get("url", "")
+            + "|"
+            + item.get("title", "")
+        )
+
     return hashlib.sha256(
-        unique_value.encode("utf-8")
+        value.encode("utf-8")
     ).hexdigest()
 
 
@@ -219,8 +330,8 @@ def load_seen():
             SEEN_FILE,
             "r",
             encoding="utf-8"
-        ) as f:
-            data = json.load(f)
+        ) as file:
+            data = json.load(file)
 
         if not isinstance(data, list):
             return set()
@@ -228,7 +339,9 @@ def load_seen():
         return set(data)
 
     except Exception as e:
-        print(f"seen.json error: {e}")
+        print(
+            f"Could not read seen.json: {e}"
+        )
         return set()
 
 
@@ -242,14 +355,19 @@ def save_seen(seen):
         SEEN_FILE,
         "w",
         encoding="utf-8"
-    ) as f:
+    ) as file:
+
         json.dump(
             values,
-            f,
+            file,
             ensure_ascii=False,
             indent=2
         )
 
+
+# =========================================================
+# META-WIKI API
+# =========================================================
 
 META_API = "https://meta.wikimedia.org/w/api.php"
 
@@ -270,21 +388,32 @@ def meta_api(params):
     return response.json()
 
 
-def parse_page_html(title):
-    data = meta_api({
-        "action": "parse",
-        "page": title,
-        "prop": "text",
-        "redirects": 1,
-    })
+def parse_meta_page(title):
+    try:
+        data = meta_api({
+            "action": "parse",
+            "page": title,
+            "prop": "text",
+            "redirects": 1,
+        })
 
-    return (
-        data
-        .get("parse", {})
-        .get("text", {})
-        .get("*", "")
-    )
+        return (
+            data
+            .get("parse", {})
+            .get("text", {})
+            .get("*", "")
+        )
 
+    except Exception as e:
+        print(
+            f"Could not parse {title}: {e}"
+        )
+        return ""
+
+
+# =========================================================
+# TECH NEWS
+# =========================================================
 
 def extract_tech_news_bullets(page_html, arabic=True):
     if not page_html:
@@ -296,98 +425,62 @@ def extract_tech_news_bullets(page_html, arabic=True):
     )
 
     root = (
-        soup.select_one(".mw-parser-output")
+        soup.select_one(
+            ".mw-parser-output"
+        )
         or soup
     )
 
-    if arabic:
-        section_markers = [
-            "آخر أخبار تُهّم المحررين",
-            "آخر أخبار تهم المحررين",
-            "آخر أخبار تهمّ المحررين",
-            "آخر أخبار تُهّم المساهمين الفنيين",
-            "آخر أخبار تهم المساهمين الفنيين",
-            "آخر أخبار تهمّ المساهمين الفنيين",
-            "تحديثات للمحررين",
-            "تحديثات للمساهمين الفنيين",
-        ]
-    else:
-        section_markers = [
-            "updates for editors",
-            "updates for technical contributors",
-            "weekly highlight",
-        ]
-
-    active = False
     bullets = []
 
-    for node in root.find_all(
-        ["h2", "h3", "h4", "li"]
-    ):
-        if node.name in (
-            "h2",
-            "h3",
-            "h4"
-        ):
-            heading = clean_text(
-                node.get_text(
-                    " ",
-                    strip=True
-                )
+    # Tech News page structure can vary,
+    # therefore collect relevant main list items.
+    for li in root.find_all("li"):
+        text = clean_text(
+            li.get_text(
+                " ",
+                strip=True
             )
+        )
 
-            heading_cmp = (
-                heading
-                if arabic
-                else heading.lower()
-            )
-
-            active = any(
-                marker in heading_cmp
-                for marker in section_markers
-            )
-
+        if not text:
             continue
 
-        if (
-            node.name == "li"
-            and active
+        text = re.sub(
+            r"\[[0-9٠-٩]+\]",
+            "",
+            text
+        ).strip()
+
+        # Ignore navigation and useless tiny list items
+        if len(text) < 30:
+            continue
+
+        lowered = text.lower()
+
+        ignored = [
+            "translate",
+            "subscribe",
+            "previous issue",
+            "next issue",
+            "view history",
+        ]
+
+        if any(
+            value in lowered
+            for value in ignored
         ):
-            text = clean_text(
-                node.get_text(
-                    " ",
-                    strip=True
-                )
-            )
+            continue
 
-            if not text:
-                continue
+        if text not in bullets:
+            bullets.append(text)
 
-            text = re.sub(
-                r"^Image:\s*Recurrent item\s*",
-                "",
-                text,
-                flags=re.I
-            )
-
-            text = re.sub(
-                r"\[[0-9٠-٩]+\]",
-                "",
-                text
-            ).strip()
-
-            if (
-                text
-                and text not in bullets
-            ):
-                bullets.append(text)
-
-    return bullets
+    return bullets[:8]
 
 
 def fetch_latest_tech_news():
     print(
-        "Checking latest Wikimedia Tech News..."
+        "Checking Wikimedia Tech News..."
     )
 
     try:
@@ -427,21 +520,19 @@ def fetch_latest_tech_news():
             )
             return []
 
-        issue_year = int(
+        year = int(
             match.group(1)
         )
 
-        issue_week = int(
+        week = int(
             match.group(2)
         )
 
         try:
-            issue_date = (
-                date.fromisocalendar(
-                    issue_year,
-                    issue_week,
-                    1
-                )
+            issue_date = date.fromisocalendar(
+                year,
+                week,
+                1
             )
 
         except ValueError:
@@ -451,6 +542,7 @@ def fetch_latest_tech_news():
             TZ
         ).date()
 
+        # Never send an old weekly issue.
         if (
             today - issue_date
             > timedelta(
@@ -458,15 +550,15 @@ def fetch_latest_tech_news():
             )
         ):
             print(
-                "Latest Tech News issue is too old."
+                "Tech News issue is too old."
             )
             return []
 
         arabic_title = (
-            f"{title}/ar"
+            title + "/ar"
         )
 
-        arabic_html = parse_page_html(
+        arabic_html = parse_meta_page(
             arabic_title
         )
 
@@ -479,13 +571,9 @@ def fetch_latest_tech_news():
 
         url_title = arabic_title
 
+        # Fallback to English + translation.
         if not bullets:
-            print(
-                "Arabic Tech News not found; "
-                "trying English."
-            )
-
-            english_html = parse_page_html(
+            english_html = parse_meta_page(
                 title
             )
 
@@ -496,30 +584,30 @@ def fetch_latest_tech_news():
                 )
             )
 
-            translated = []
+            translated_bullets = []
 
             for bullet in english_bullets[:8]:
-                ar = safe_translate_ar(
+                translated = safe_translate_ar(
                     bullet
                 )
 
-                if ar:
-                    translated.append(ar)
+                if translated:
+                    translated_bullets.append(
+                        translated
+                    )
 
-            bullets = translated
+            bullets = translated_bullets
             url_title = title
 
         if not bullets:
             print(
-                "No Tech News content found."
+                "No usable Tech News content."
             )
             return []
 
-        bullets = bullets[:8]
-
         description = "\n".join(
             f"• {bullet}"
-            for bullet in bullets
+            for bullet in bullets[:8]
         )
 
         url = (
@@ -534,7 +622,7 @@ def fetch_latest_tech_news():
             "kind": "tech",
             "title": (
                 f"الأخبار التقنية: "
-                f"{issue_year}-{issue_week:02d}"
+                f"{year}-{week:02d}"
             ),
             "description": description,
             "url": url,
@@ -550,8 +638,13 @@ def fetch_latest_tech_news():
         print(
             f"Tech News error: {e}"
         )
+
         return []
 
+
+# =========================================================
+# FRESH WIKIMEDIA NEWS
+# =========================================================
 
 def get_entry_datetime(entry):
     for field in (
@@ -573,21 +666,9 @@ def get_entry_datetime(entry):
     return None
 
 
-def title_has_keyword(
-    title,
-    keywords
-):
-    title = title.lower()
-
-    return any(
-        keyword in title
-        for keyword in keywords
-    )
-
-
 def fetch_fresh_news():
     print(
-        "Checking fresh Wikimedia news..."
+        "Checking recent Wikimedia news..."
     )
 
     feeds = [
@@ -616,6 +697,7 @@ def fetch_fresh_news():
     items = []
 
     for source in feeds:
+
         try:
             feed = feedparser.parse(
                 source["url"],
@@ -623,16 +705,19 @@ def fetch_fresh_news():
             )
 
             for entry in feed.entries[:30]:
+
                 published = (
                     get_entry_datetime(
                         entry
                     )
                 )
 
-                if (
-                    not published
-                    or published < cutoff
-                ):
+                # Unknown date = reject.
+                if not published:
+                    continue
+
+                # Old article = reject.
+                if published < cutoff:
                     continue
 
                 title = clean_text(
@@ -662,17 +747,16 @@ def fetch_fresh_news():
 
                 if (
                     is_bad_text(title)
-                    or is_bad_text(
-                        description
-                    )
+                    or is_bad_text(description)
                 ):
                     continue
 
-                tech_match = (
-                    title_has_keyword(
-                        title,
-                        TECH_TITLE_KEYWORDS
-                    )
+                # IMPORTANT:
+                # Keywords must match TITLE,
+                # not random words inside description.
+                tech_match = title_has_keyword(
+                    title,
+                    TECH_TITLE_KEYWORDS
                 )
 
                 foundation_match = (
@@ -682,26 +766,18 @@ def fetch_fresh_news():
                     )
                 )
 
-                # مهم:
-                # الفلترة تعتمد على العنوان نفسه،
-                # ماشي كلمة عابرة داخل المقال.
                 if not (
                     tech_match
                     or foundation_match
                 ):
                     continue
 
-                kind = (
-                    "foundation"
-                    if foundation_match
-                    else "tech_article"
-                )
-
-                priority = (
-                    90
-                    if foundation_match
-                    else 80
-                )
+                if foundation_match:
+                    kind = "foundation"
+                    priority = 90
+                else:
+                    kind = "tech_article"
+                    priority = 80
 
                 items.append({
                     "kind": kind,
@@ -716,9 +792,7 @@ def fetch_fresh_news():
                         .isoformat()
                     ),
                     "priority": priority,
-                    "source": (
-                        source["name"]
-                    ),
+                    "source": source["name"],
                     "source_id": (
                         f"rss:{url}"
                     ),
@@ -732,9 +806,13 @@ def fetch_fresh_news():
     return items
 
 
+# =========================================================
+# UPCOMING TECHNICAL EVENTS
+# =========================================================
+
 def fetch_technical_events():
     print(
-        "Checking upcoming technical events..."
+        "Checking technical events..."
     )
 
     url = (
@@ -771,13 +849,9 @@ def fetch_technical_events():
             )
         )
 
-        for component in (
-            calendar_data.walk()
-        ):
-            if (
-                component.name
-                != "VEVENT"
-            ):
+        for component in calendar_data.walk():
+
+            if component.name != "VEVENT":
                 continue
 
             title = clean_text(
@@ -814,9 +888,7 @@ def fetch_technical_events():
                 start,
                 datetime
             ):
-                event_date = (
-                    start.date()
-                )
+                event_date = start.date()
 
             elif isinstance(
                 start,
@@ -827,13 +899,15 @@ def fetch_technical_events():
             else:
                 continue
 
-            if (
-                event_date < today
-                or event_date > max_date
-            ):
+            # Never send past events.
+            if event_date < today:
                 continue
 
-            # الحدث نفسه خاص يكون تقني
+            # Ignore distant events.
+            if event_date > max_date:
+                continue
+
+            # Technical keyword must be in EVENT TITLE.
             if not title_has_keyword(
                 title,
                 TECH_EVENT_TITLE_KEYWORDS
@@ -878,6 +952,10 @@ def fetch_technical_events():
     return items
 
 
+# =========================================================
+# FORMAT
+# =========================================================
+
 def format_item(item):
     if item.get(
         "already_arabic"
@@ -894,11 +972,9 @@ def format_item(item):
             item["title"]
         )
 
+        # If title translation fails,
+        # do NOT send an ugly/error message.
         if not title:
-            print(
-                "Item skipped: "
-                "translation failed."
-            )
             return None
 
         description = ""
@@ -906,14 +982,16 @@ def format_item(item):
         if item.get(
             "description"
         ):
-            translated = (
+            translated_description = (
                 safe_translate_ar(
                     item["description"]
                 )
             )
 
-            if translated:
-                description = translated
+            if translated_description:
+                description = (
+                    translated_description
+                )
 
     if (
         is_bad_text(title)
@@ -977,6 +1055,10 @@ def format_item(item):
     return message
 
 
+# =========================================================
+# TELEGRAM
+# =========================================================
+
 def send_telegram(text):
     url = (
         "https://api.telegram.org/"
@@ -987,15 +1069,20 @@ def send_telegram(text):
     response = requests.post(
         url,
         data={
-            "chat_id":
-                TELEGRAM_CHAT_ID,
-            "text":
-                text,
-            "disable_web_page_preview":
-                True,
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": text,
+            "disable_web_page_preview": True,
         },
         timeout=30
     )
+
+    if not response.ok:
+        print(
+            "Telegram error:"
+        )
+        print(
+            response.text
+        )
 
     response.raise_for_status()
 
@@ -1019,6 +1106,7 @@ def split_messages(
     current = ""
 
     for section in sections:
+
         candidate = (
             section
             if not current
@@ -1030,6 +1118,7 @@ def split_messages(
         )
 
         if len(candidate) > limit:
+
             if current:
                 messages.append(
                     current
@@ -1048,13 +1137,19 @@ def split_messages(
     return messages
 
 
+# =========================================================
+# MAIN
+# =========================================================
+
 def main():
     print(
         "======================================"
     )
+
     print(
-        "WikiTechMa News Bot v4"
+        "WikiTechMa News Bot v5"
     )
+
     print(
         "======================================"
     )
@@ -1063,21 +1158,29 @@ def main():
 
     items = []
 
+    # Official Wikimedia Tech News
     items.extend(
         fetch_latest_tech_news()
     )
 
+    # Only news from last 48 hours
     items.extend(
         fetch_fresh_news()
     )
 
+    # Only upcoming technical events
     items.extend(
         fetch_technical_events()
     )
 
+    # -------------------------------
+    # Deduplicate current results
+    # -------------------------------
+
     unique = {}
 
     for item in items:
+
         item_id = make_id(
             item
         )
@@ -1088,6 +1191,10 @@ def main():
     items = list(
         unique.values()
     )
+
+    # -------------------------------
+    # Priority
+    # -------------------------------
 
     items.sort(
         key=lambda item: (
@@ -1106,12 +1213,16 @@ def main():
     formatted = []
     sent_items = []
 
+    # -------------------------------
+    # Never repeat sent news
+    # -------------------------------
+
     for item in items:
+
         item_id = make_id(
             item
         )
 
-        # ممنوع التكرار نهائيا
         if item_id in seen:
             continue
 
@@ -1136,6 +1247,7 @@ def main():
         ):
             break
 
+    # Nothing useful today = send nothing.
     if not formatted:
         print(
             "No new relevant Wikimedia technical news."
@@ -1154,7 +1266,8 @@ def main():
         "🌐 مستجدات WikiTechMa\n"
         f"📆 {today}\n\n"
         "أحدث المستجدات التقنية "
-        "والتغييرات المهمة في ويكيميديا\n\n"
+        "والتغييرات المهمة في ويكيميديا"
+        "\n\n"
     )
 
     separator = (
@@ -1168,6 +1281,7 @@ def main():
         )
     )
 
+    # Send all message parts.
     for part in split_messages(
         final_message
     ):
@@ -1175,7 +1289,8 @@ def main():
             part
         )
 
-    # غير اللي تصيفط بنجاح هو اللي يتحفظ
+    # IMPORTANT:
+    # Only save items after successful Telegram sending.
     for item in sent_items:
         seen.add(
             make_id(item)
