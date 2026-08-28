@@ -12,7 +12,6 @@ from zoneinfo import ZoneInfo
 import requests
 import feedparser
 from icalendar import Calendar
-from deep_translator import GoogleTranslator
 from bs4 import BeautifulSoup
 
 # =========================================================
@@ -29,7 +28,7 @@ EVENT_DAYS_AHEAD = 45
 EVENT_SEARCH_EDIT_DAYS = 14
 MAX_ITEMS_PER_DAY = 8
 SUMMARY_SOURCE_MAX = 2600
-SUMMARY_AR_MAX = 1700
+SUMMARY_EN_MAX = 1700
 
 HEADERS = {
     "User-Agent": "WikiTechMa-News-Bot/8.0 (Wikimedia technical community bot; contact via Meta-Wiki WikiTechMa)"
@@ -125,60 +124,6 @@ def clean_text(text):
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip()
-
-
-def contains_arabic(text):
-    return bool(re.search(r"[\u0600-\u06FF]", text or ""))
-
-
-def is_bad_text(text):
-    if not text:
-        return False
-    t = text.lower()
-    return any(marker in t for marker in BAD_TEXT_MARKERS)
-
-
-def keyword_matches(text, keyword):
-    text = (text or "").lower()
-    keyword = keyword.lower().strip()
-    pattern = r"(?<![a-z0-9])" + re.escape(keyword) + r"(?![a-z0-9])"
-    return bool(re.search(pattern, text))
-
-
-def has_keyword(text, keywords):
-    return any(keyword_matches(text, k) for k in keywords)
-
-
-def count_keywords(text, keywords):
-    return sum(1 for k in keywords if keyword_matches(text, k))
-
-
-def parse_iso_datetime(value):
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except Exception:
-        return None
-
-
-def safe_translate_ar(text):
-    text = clean_text(text)
-    if not text:
-        return ""
-    if is_bad_text(text):
-        return None
-    if contains_arabic(text):
-        return text
-    try:
-        translated = GoogleTranslator(source="auto", target="ar").translate(text[:SUMMARY_SOURCE_MAX])
-        translated = clean_text(translated)
-        if not translated or is_bad_text(translated):
-            return None
-        return translated
-    except Exception as exc:
-        print(f"Translation failed: {exc}")
-        return None
 
 
 def relevance_boost(text):
@@ -426,22 +371,19 @@ def fetch_tech_news():
         issue_date = date.fromisocalendar(year, week, 1)
         if datetime.now(TZ).date() - issue_date > timedelta(days=8):
             return items
-        ar_title = title + "/ar"
-        bullets = extract_tech_news_bullets(parse_wiki_page(META_API, ar_title))
-        page_for_url = ar_title
-        if not bullets:
-            en_bullets = extract_tech_news_bullets(parse_wiki_page(META_API, title))
-            bullets = [x for x in (safe_translate_ar(b) for b in en_bullets) if x]
-            page_for_url = title
+
+        # English-only: read the original English Tech News page directly.
+        bullets = extract_tech_news_bullets(parse_wiki_page(META_API, title))
         if not bullets:
             return items
+
         desc = "\n".join(f"• {b}" for b in bullets)
         items.append({
-            "kind": "tech_news", "title": f"الأخبار التقنية: {year}-{week:02d}",
+            "kind": "tech_news", "title": f"Tech News: {year}-{week:02d}",
             "original_title": f"Tech News: {year}-{week:02d}", "description": desc,
-            "url": "https://meta.wikimedia.org/wiki/" + page_for_url.replace(" ", "_"),
+            "url": "https://meta.wikimedia.org/wiki/" + title.replace(" ", "_"),
             "date": issue_date.isoformat(), "priority": 5, "source": "Meta-Wiki / Tech News",
-            "already_arabic": True, "source_id": f"tech-news:{title}", "morocco": False,
+            "source_id": f"tech-news:{title}", "morocco": False,
         })
     except Exception as exc:
         print(f"Tech News error: {exc}")
@@ -893,86 +835,86 @@ def fetch_morocco_updates():
 # =========================================================
 def importance_label(score):
     if score >= 7:
-        return "عالية جدًا"
+        return "Very high"
     if score >= 5:
-        return "عالية"
+        return "High"
     if score >= 4:
-        return "متوسطة"
-    return "عادية"
+        return "Medium"
+    return "Normal"
 
 
 def why_important(item):
     text = f"{item.get('original_title','')} {item.get('description','')}"
     if item.get("morocco"):
-        return "له ارتباط مباشر أو واضح بالمغرب أو بالمجتمع التقني المغربي في ويكيميديا، لذلك أُعطي أولوية أعلى."
+        return "It has a direct or clear connection to Morocco or the Wikimedia technical community in Morocco, so it receives higher priority."
     if item["kind"] == "status":
-        return "لأنه عطل أو حادث رسمي قد يؤثر على الوصول إلى ويكيبيديا أو التحرير أو خدمات ويكيميديا."
+        return "It is an official incident that may affect access to Wikipedia, editing, or Wikimedia services."
     if item["kind"] == "maintenance":
-        return "لأنه صيانة رسمية قادمة قد تؤثر مؤقتًا على خدمات أو مواقع ويكيميديا."
+        return "It is scheduled maintenance that may temporarily affect Wikimedia sites or services."
     if item["kind"] == "toolforge":
-        return "لأنه تغيير مباشر في Toolforge وقد يؤثر على البوتات والأدوات والخدمات المستضافة هناك."
+        return "It is a direct Toolforge change that may affect bots, tools, and services hosted there."
     if item["kind"] == "mediawiki_release":
-        return "لأنه تحديث في إصدار MediaWiki، وهو البرنامج الأساسي الذي تعمل عليه ويكيبيديا ومعظم مشاريع ويكيميديا."
+        return "It concerns a MediaWiki release, the core software that powers Wikipedia and most Wikimedia projects."
     if item["kind"] == "api_changelog" or has_keyword(text, ["api", "rest api"]):
-        return "لأنه يخص واجهات Wikimedia API التي تعتمد عليها البوتات والأدوات والتطبيقات التقنية."
+        return "It affects Wikimedia APIs used by bots, tools, and technical applications."
     if has_keyword(text, ["security", "cybersecurity", "data breach"]):
-        return "لأنه متعلق بالأمان أو حماية البنية والبيانات في مشاريع ويكيميديا."
+        return "It concerns security or protection of Wikimedia infrastructure and data."
     if item["kind"] == "foundation":
-        return "لأنه تغيير كبير على مستوى مؤسسة ويكيميديا أو قيادتها أو خططها التقنية والاستراتيجية."
+        return "It is a major Wikimedia Foundation change that may affect leadership, strategy, governance, or technical priorities."
     if item["kind"] == "event":
-        return "لأنه حدث تقني قادم يمكن أن يهم المطورين وأصحاب البوتات والأدوات والمساهمين التقنيين."
+        return "It is an upcoming technical event relevant to developers, bot operators, tool maintainers, and technical contributors."
     if item["kind"] == "tech_news":
-        return "لأنه الملخص الرسمي الأسبوعي لأهم التغييرات التقنية التي قد تؤثر على المحررين والمطورين."
-    return "لأنه مستجد تقني رسمي مرتبط بأدوات أو برمجيات أو بنية مشاريع ويكيميديا."
+        return "It is the official weekly summary of technical changes that may affect editors and developers."
+    return "It is an official technical update related to Wikimedia software, tools, or infrastructure."
 
 
 def icon_label(kind):
     return {
-        "tech_news": ("💻", "الأخبار التقنية الرسمية"),
-        "tech_article": ("🛠️", "مستجد تقني"),
-        "foundation": ("🏛️", "تغيير مهم في مؤسسة ويكيميديا"),
-        "status": ("🚨", "حادث تقني رسمي"),
-        "maintenance": ("🧰", "صيانة تقنية قادمة"),
-        "toolforge": ("☁️", "تحديث Toolforge"),
-        "api_changelog": ("🔌", "تحديث Wikimedia API"),
-        "mediawiki_release": ("📦", "تحديث إصدار MediaWiki"),
-        "event": ("📅", "حدث تقني قادم"),
-        "morocco": ("🇲🇦", "مستجد تقني يهم المغرب"),
-    }.get(kind, ("🔔", "مستجد ويكيميديا"))
+        "tech_news": ("💻", "Official Tech News"),
+        "tech_article": ("🛠️", "Technical update"),
+        "foundation": ("🏛️", "Major Wikimedia Foundation change"),
+        "status": ("🚨", "Official technical incident"),
+        "maintenance": ("🧰", "Upcoming maintenance"),
+        "toolforge": ("☁️", "Toolforge update"),
+        "api_changelog": ("🔌", "Wikimedia API update"),
+        "mediawiki_release": ("📦", "MediaWiki release update"),
+        "event": ("📅", "Upcoming technical event"),
+        "morocco": ("🇲🇦", "Technical update relevant to Morocco"),
+    }.get(kind, ("🔔", "Wikimedia update"))
 
 
 def format_item(item):
-    original = item.get("original_title", item.get("title", ""))
-    if item.get("already_arabic"):
-        ar_title = item.get("title", "")
-        ar_summary = item.get("description", "")
-    else:
-        ar_title = safe_translate_ar(item.get("title", ""))
-        if not ar_title:
-            return None
-        source_summary = item.get("description", "")
-        ar_summary = safe_translate_ar(source_summary) if source_summary else ""
-        if source_summary and not ar_summary:
-            return None
-    if is_bad_text(ar_title) or is_bad_text(ar_summary):
+    title = clean_text(item.get("original_title", item.get("title", "")))
+    summary = clean_text(item.get("description", ""))
+
+    # English-only mode: never publish Arabic content.
+    if re.search(r"[\u0600-\u06FF]", title):
         return None
-    if len(ar_summary) > SUMMARY_AR_MAX:
-        ar_summary = ar_summary[:SUMMARY_AR_MAX - 3] + "..."
+    if summary and re.search(r"[\u0600-\u06FF]", summary):
+        return None
+
+    if is_bad_text(title) or is_bad_text(summary):
+        return None
+    if len(summary) > SUMMARY_EN_MAX:
+        summary = summary[:SUMMARY_EN_MAX - 3] + "..."
+
     icon, label = icon_label(item.get("kind"))
-    lines = [f"{icon} {label}", ar_title]
-    if original and clean_text(original).lower() != clean_text(ar_title).lower():
-        lines.append(f"🌐 العنوان الأصلي: {original}")
+    lines = [f"{icon} {label}", title]
+
     if item.get("morocco"):
-        lines.append("🇲🇦 أولوية: يهم المغرب")
-    lines.append(f"⭐ الأهمية: {importance_label(item.get('priority', 4))}")
+        lines.append("🇲🇦 Priority: relevant to Morocco")
+
+    lines.append(f"⭐ Importance: {importance_label(item.get('priority', 4))}")
+
     if item.get("date"):
         lines.append(f"📆 {item['date']}")
     if item.get("source"):
-        lines.append(f"📌 المصدر: {item['source']}")
-    if ar_summary:
-        lines.append("\n📝 الملخص:\n" + ar_summary)
-    lines.append("\n💡 لماذا هذا مهم؟\n" + why_important(item))
-    lines.append("\n🔗 المصدر الأصلي:\n" + item.get("url", ""))
+        lines.append(f"📌 Source: {item['source']}")
+    if summary:
+        lines.append("\n📝 Summary:\n" + summary)
+
+    lines.append("\n💡 Why it matters:\n" + why_important(item))
+    lines.append("\n🔗 Original source:\n" + item.get("url", ""))
     return "\n".join(lines)
 
 # =========================================================
@@ -1030,7 +972,7 @@ def maybe_weekly_summary(state):
         state["last_weekly_summary"] = week_id
         return
     recent.sort(key=lambda x: (bool(x.get("morocco")), x.get("priority", 0), x.get("sent_at", "")), reverse=True)
-    lines = [f"📊 ملخص WikiTechMa الأسبوعي — {week_id}", "", "أهم ما نُشر خلال آخر 7 أيام:"]
+    lines = [f"📊 WikiTechMa Weekly Summary — {week_id}", "", "Top technical updates published during the last 7 days:"]
     for i, h in enumerate(recent[:7], 1):
         flag = " 🇲🇦" if h.get("morocco") else ""
         lines.append(f"{i}. {h.get('original_title') or h.get('title')}{flag}\n⭐ {importance_label(h.get('priority',4))}\n🔗 {h.get('url','')}")
@@ -1084,7 +1026,7 @@ def main():
             continue
         formatted = format_item(item)
         if not formatted:
-            print(f"Formatting/translation skipped: {item.get('title')}")
+            print(f"Formatting skipped: {item.get('title')}")
             continue
         selected.append((item, formatted))
         if len(selected) >= MAX_ITEMS_PER_DAY:
@@ -1093,9 +1035,9 @@ def main():
     if selected:
         today = datetime.now(TZ).strftime("%d/%m/%Y")
         header = (
-            f"🌐 مستجدات WikiTechMa\n📆 {today}\n\n"
-            "أحدث الأخبار التقنية الرسمية، تحديثات البنية والأدوات، الحوادث، والفعاليات التقنية في ويكيميديا.\n"
-            "🇲🇦 المستجدات المرتبطة بالمغرب تحصل على أولوية أعلى."
+            f"🌐 WikiTechMa Updates\n📆 {today}\n\n"
+            "Official Wikimedia technical news, infrastructure and tool updates, incidents, releases, and upcoming technical events.\n"
+            "🇲🇦 Updates relevant to Morocco receive higher priority."
         )
         sep = "\n\n──────────────\n\n"
         message = header + "\n\n" + sep.join(formatted for _, formatted in selected)
