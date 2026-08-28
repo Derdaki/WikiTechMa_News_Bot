@@ -22,16 +22,16 @@ TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 STATE_FILE = "seen.json"
 TZ = ZoneInfo("Africa/Casablanca")
 
-RSS_FRESH_HOURS = 72
-CHANGELOG_FRESH_DAYS = 7
-EVENT_DAYS_AHEAD = 45
-EVENT_SEARCH_EDIT_DAYS = 14
-MAX_ITEMS_PER_DAY = 8
+RSS_FRESH_HOURS = 48
+CHANGELOG_FRESH_DAYS = 3
+EVENT_DAYS_AHEAD = 30
+EVENT_SEARCH_EDIT_DAYS = 7
+MAX_ITEMS_PER_DAY = 6
 SUMMARY_SOURCE_MAX = 2600
 SUMMARY_EN_MAX = 1700
 
 HEADERS = {
-    "User-Agent": "WikiTechMa-News-Bot/8.0 (Wikimedia technical community bot; contact via Meta-Wiki WikiTechMa)"
+    "User-Agent": "WikiTechMa-News-Bot/9.0 (Wikimedia technical community bot; contact via Meta-Wiki WikiTechMa)"
 }
 
 # =========================================================
@@ -62,9 +62,13 @@ TECH_KEYWORDS = [
 ]
 
 STRONG_TECH_KEYWORDS = [
-    "mediawiki", "toolforge", "wikimedia cloud", "api", "phabricator",
-    "parsoid", "visualeditor", "wikifunctions", "security", "database",
-    "infrastructure", "kubernetes", "opensearch", "elasticsearch",
+    "mediawiki", "tech news", "toolforge", "wikimedia cloud", "cloud vps",
+    "api", "rest api", "phabricator", "parsoid", "visualeditor",
+    "wikifunctions", "abstract wikipedia", "security", "cybersecurity",
+    "database", "infrastructure", "kubernetes", "opensearch", "elasticsearch",
+    "developer", "developers", "engineering", "software", "extension",
+    "javascript", "python", "lua", "deployment", "buildpack", "components-api",
+    "jobs-api", "jobs-cli", "builds-api", "sre", "site reliability", "hackathon",
 ]
 
 MAJOR_FOUNDATION_KEYWORDS = [
@@ -78,7 +82,7 @@ MAJOR_FOUNDATION_KEYWORDS = [
 TECH_EVENT_KEYWORDS = [
     "hackathon", "technical", "technology", "developer", "developers",
     "engineering", "mediawiki", "toolforge", "wikimedia cloud", "wikidata",
-    "wikifunctions", "programming", "coding", "software", "api", "training",
+    "wikifunctions", "programming", "coding", "software", "api",
 ]
 
 MOROCCO_KEYWORDS = [
@@ -489,17 +493,38 @@ def fetch_article_text(url):
         return ""
 
 
-def classify_rss(title, description, tags):
-    combined = f"{title} {description} {' '.join(tags)}"
-    if has_keyword(title, MAJOR_FOUNDATION_KEYWORDS):
-        return "foundation"
-    if has_keyword(title, TECH_KEYWORDS):
-        return "tech_article"
-    # Broader recall: accept if at least two strong technical signals exist in title/summary/tags.
-    if count_keywords(combined, STRONG_TECH_KEYWORDS) >= 2:
-        return "tech_article"
-    if has_keyword(title, NON_TECH_HINTS) and not has_keyword(title, STRONG_TECH_KEYWORDS):
+def classify_rss(source, title, description, tags):
+    """
+    Strict RSS classification.
+
+    Diff is a movement/community blog, so an article is accepted as technical
+    only when the TITLE itself contains a strong technical signal.
+    A technical word buried in the article body is not enough.
+
+    Foundation News is accepted only for major institutional changes.
+    """
+    title = clean_text(title)
+    description = clean_text(description)
+    tags_text = " ".join(tags or [])
+
+    if source == "Wikimedia Foundation":
+        if has_keyword(title, MAJOR_FOUNDATION_KEYWORDS):
+            return "foundation"
         return None
+
+    if source == "Wikimedia Diff":
+        if has_keyword(title, NON_TECH_HINTS) and not has_keyword(title, STRONG_TECH_KEYWORDS):
+            return None
+
+        if has_keyword(title, STRONG_TECH_KEYWORDS):
+            return "tech_article"
+
+        if has_keyword(tags_text, ["technology", "technical", "engineering", "developer"]):
+            if count_keywords(title, STRONG_TECH_KEYWORDS) >= 1:
+                return "tech_article"
+
+        return None
+
     return None
 
 
@@ -507,41 +532,64 @@ def fetch_rss_news():
     feeds = [
         ("Wikimedia Diff", "https://diff.wikimedia.org/feed/"),
         ("Wikimedia Foundation", "https://wikimediafoundation.org/news/feed/"),
-        ("Wikimedia Technical Blog", "https://techblog.wikimedia.org/feed/"),
     ]
+
     cutoff = now_utc() - timedelta(hours=RSS_FRESH_HOURS)
     items = []
+
     for source, feed_url in feeds:
         try:
             feed = feedparser.parse(feed_url, request_headers=HEADERS)
+
             for entry in feed.entries[:40]:
                 published = entry_datetime(entry)
                 if not published or published < cutoff:
                     continue
+
                 title = clean_text(entry.get("title", ""))
                 url = entry.get("link", "")
                 if not title or not url:
                     continue
-                feed_summary = clean_text(entry.get("summary", entry.get("description", "")))
-                tags = [clean_text(t.get("term", "")) for t in entry.get("tags", []) if isinstance(t, dict)]
-                kind = "tech_article" if source == "Wikimedia Technical Blog" else classify_rss(title, feed_summary, tags)
+
+                feed_summary = clean_text(
+                    entry.get("summary", entry.get("description", ""))
+                )
+                tags = [
+                    clean_text(t.get("term", ""))
+                    for t in entry.get("tags", [])
+                    if isinstance(t, dict)
+                ]
+
+                kind = classify_rss(source, title, feed_summary, tags)
                 if not kind:
                     continue
+
                 article = fetch_article_text(url) or feed_summary
                 if is_bad_text(article):
                     continue
+
                 combined = f"{title} {article}"
                 morocco = has_keyword(combined, MOROCCO_KEYWORDS)
+
                 priority = 5 if kind == "foundation" else 4
                 priority = min(7, priority + relevance_boost(combined))
+
                 items.append({
-                    "kind": kind, "title": title, "original_title": title,
-                    "description": article[:SUMMARY_SOURCE_MAX], "url": url,
-                    "date": published.date().isoformat(), "priority": priority,
-                    "source": source, "source_id": f"rss:{url}", "morocco": morocco,
+                    "kind": kind,
+                    "title": title,
+                    "original_title": title,
+                    "description": article[:SUMMARY_SOURCE_MAX],
+                    "url": url,
+                    "date": published.date().isoformat(),
+                    "priority": priority,
+                    "source": source,
+                    "source_id": f"rss:{url}",
+                    "morocco": morocco,
                 })
+
         except Exception as exc:
             print(f"RSS error {source}: {exc}")
+
     return items
 
 # =========================================================
@@ -549,83 +597,244 @@ def fetch_rss_news():
 # =========================================================
 def fetch_status_updates():
     items = []
-    cutoff = now_utc() - timedelta(hours=RSS_FRESH_HOURS)
+    now = now_utc()
+
     try:
-        data = requests.get(STATUS_INCIDENTS_API, headers=HEADERS, timeout=30).json()
+        response = requests.get(
+            STATUS_INCIDENTS_API,
+            headers=HEADERS,
+            timeout=30,
+        )
+        response.raise_for_status()
+        data = response.json()
+
         for inc in data.get("incidents", []):
-            created = parse_iso_datetime(inc.get("created_at"))
-            if not created or created < cutoff:
-                continue
             name = clean_text(inc.get("name", ""))
-            updates = inc.get("incident_updates", [])
+            if not name:
+                continue
+
+            status = clean_text(inc.get("status", "")).lower()
+            impact = clean_text(inc.get("impact", "")).lower()
+
+            created = parse_iso_datetime(inc.get("created_at"))
+            updated = parse_iso_datetime(inc.get("updated_at"))
+            resolved = parse_iso_datetime(inc.get("resolved_at"))
+
+            active = status not in {"resolved", "completed"}
+
+            recently_resolved_major = (
+                status == "resolved"
+                and impact in {"critical", "major"}
+                and resolved is not None
+                and resolved >= now - timedelta(hours=12)
+            )
+
+            if not active and not recently_resolved_major:
+                continue
+
+            updates = inc.get("incident_updates", []) or []
             body = clean_text(updates[0].get("body", "")) if updates else ""
-            impact = inc.get("impact", "")
+
+            if not body:
+                body = (
+                    f"Current incident status: {status or 'investigating'}."
+                    if active
+                    else "The major incident was resolved recently."
+                )
+
+            event_time = updated or created or resolved or now
+
             items.append({
-                "kind": "status", "title": name, "original_title": name,
-                "description": body, "url": inc.get("shortlink") or "https://www.wikimediastatus.net/",
-                "date": created.date().isoformat(), "priority": 7 if impact in {"critical", "major"} else 5,
-                "source": "Wikimedia Status", "source_id": f"status-incident:{inc.get('id')}",
+                "kind": "status",
+                "title": name,
+                "original_title": name,
+                "description": body,
+                "url": inc.get("shortlink") or "https://www.wikimediastatus.net/",
+                "date": event_time.date().isoformat(),
+                "priority": 7 if impact in {"critical", "major"} else 5,
+                "source": "Wikimedia Status",
+                "source_id": f"status-incident:{inc.get('id')}:{status}",
                 "morocco": False,
+                "allow_same_title": True,
             })
+
     except Exception as exc:
         print(f"Status incidents error: {exc}")
 
     try:
-        data = requests.get(STATUS_MAINT_API, headers=HEADERS, timeout=30).json()
-        today = now_utc()
-        horizon = today + timedelta(days=14)
+        response = requests.get(
+            STATUS_MAINT_API,
+            headers=HEADERS,
+            timeout=30,
+        )
+        response.raise_for_status()
+        data = response.json()
+
+        horizon = now + timedelta(days=7)
+
         for maint in data.get("scheduled_maintenances", []):
             start = parse_iso_datetime(maint.get("scheduled_for"))
-            if not start or start < today or start > horizon:
+            if not start or start < now or start > horizon:
                 continue
+
             name = clean_text(maint.get("name", ""))
-            updates = maint.get("incident_updates", [])
+            if not name:
+                continue
+
+            updates = maint.get("incident_updates", []) or []
             body = clean_text(updates[0].get("body", "")) if updates else ""
+
             items.append({
-                "kind": "maintenance", "title": name, "original_title": name,
-                "description": body, "url": maint.get("shortlink") or "https://www.wikimediastatus.net/",
-                "date": start.date().isoformat(), "priority": 5,
-                "source": "Wikimedia Status", "source_id": f"status-maint:{maint.get('id')}",
+                "kind": "maintenance",
+                "title": name,
+                "original_title": name,
+                "description": body or "Scheduled Wikimedia maintenance is upcoming.",
+                "url": maint.get("shortlink") or "https://www.wikimediastatus.net/",
+                "date": start.date().isoformat(),
+                "priority": 5,
+                "source": "Wikimedia Status",
+                "source_id": f"status-maint:{maint.get('id')}:{start.isoformat()}",
                 "morocco": False,
+                "allow_same_title": True,
             })
+
     except Exception as exc:
         print(f"Status maintenance error: {exc}")
+
     return items
 
 # =========================================================
 # TOOLFORGE CHANGELOG
 # =========================================================
 def fetch_toolforge_changelog():
+    """
+    Parse Toolforge's official changelog as complete date/update pairs.
+    """
     items = []
-    html_text = parse_wiki_page(WIKITECH_API, "Portal:Toolforge/Changelog")
+
+    html_text = parse_wiki_page(
+        WIKITECH_API,
+        "Portal:Toolforge/Changelog",
+    )
+
     if not html_text:
         return items
-    text = BeautifulSoup(html_text, "html.parser").get_text("\n", strip=True)
-    lines = [clean_text(x) for x in text.splitlines() if clean_text(x)]
+
+    soup = BeautifulSoup(html_text, "html.parser")
+    root = soup.select_one(".mw-parser-output") or soup
+
     cutoff = datetime.now(TZ).date() - timedelta(days=CHANGELOG_FRESH_DAYS)
-    current_date = None
-    for line in lines:
-        m = re.fullmatch(r"(20\d{2}-\d{2}-\d{2})", line)
-        if m:
-            try:
-                current_date = date.fromisoformat(m.group(1))
-            except Exception:
-                current_date = None
+    found = set()
+
+    for dt in root.find_all("dt"):
+        date_text = clean_text(dt.get_text(" ", strip=True))
+
+        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", date_text):
             continue
-        if current_date and current_date >= cutoff and len(line) >= 20:
-            # Skip headings/navigation.
-            if line in {"2026", "2025", "Communication and support"}:
+
+        try:
+            entry_date = date.fromisoformat(date_text)
+        except ValueError:
+            continue
+
+        if entry_date < cutoff:
+            continue
+
+        sibling = dt.find_next_sibling()
+
+        while sibling is not None and sibling.name != "dt":
+            if getattr(sibling, "name", None) == "dd":
+                description = clean_text(
+                    sibling.get_text(" ", strip=True)
+                )
+
+                if len(description) >= 25:
+                    key = (entry_date.isoformat(), description)
+
+                    if key not in found:
+                        found.add(key)
+
+                        title_core = description
+                        if len(title_core) > 125:
+                            title_core = title_core[:122].rstrip() + "..."
+
+                        items.append({
+                            "kind": "toolforge",
+                            "title": f"Toolforge: {title_core}",
+                            "original_title": f"Toolforge: {title_core}",
+                            "description": description,
+                            "url": TOOLFORGE_CHANGELOG_URL,
+                            "date": entry_date.isoformat(),
+                            "priority": 5,
+                            "source": "Wikitech / Toolforge Changelog",
+                            "source_id": (
+                                f"toolforge:{entry_date.isoformat()}:"
+                                f"{hashlib.sha1(description.encode()).hexdigest()}"
+                            ),
+                            "morocco": False,
+                            "allow_same_title": True,
+                        })
+
+            sibling = sibling.find_next_sibling()
+
+    if not items:
+        text_content = BeautifulSoup(
+            html_text,
+            "html.parser",
+        ).get_text("\n", strip=True)
+
+        lines = [
+            clean_text(line)
+            for line in text_content.splitlines()
+            if clean_text(line)
+        ]
+
+        current_date = None
+
+        for line in lines:
+            if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", line):
+                try:
+                    current_date = date.fromisoformat(line)
+                except ValueError:
+                    current_date = None
                 continue
-            title = "Toolforge: " + line[:110]
+
+            if not current_date or current_date < cutoff:
+                continue
+
+            if len(line) < 45:
+                continue
+
+            if line.startswith(("Help:", "Portal:", "User:", "phab:")):
+                continue
+
+            key = (current_date.isoformat(), line)
+            if key in found:
+                continue
+
+            found.add(key)
+
+            title_core = line[:125]
+
             items.append({
-                "kind": "toolforge", "title": title, "original_title": title,
-                "description": line, "url": TOOLFORGE_CHANGELOG_URL,
-                "date": current_date.isoformat(), "priority": 5,
+                "kind": "toolforge",
+                "title": f"Toolforge: {title_core}",
+                "original_title": f"Toolforge: {title_core}",
+                "description": line,
+                "url": TOOLFORGE_CHANGELOG_URL,
+                "date": current_date.isoformat(),
+                "priority": 5,
                 "source": "Wikitech / Toolforge Changelog",
-                "source_id": f"toolforge:{current_date.isoformat()}:{hashlib.sha1(line.encode()).hexdigest()}",
-                "morocco": False, "allow_same_title": True,
+                "source_id": (
+                    f"toolforge:{current_date.isoformat()}:"
+                    f"{hashlib.sha1(line.encode()).hexdigest()}"
+                ),
+                "morocco": False,
+                "allow_same_title": True,
             })
-    return items[:10]
+
+    items.sort(key=lambda x: x["date"], reverse=True)
+    return items[:3]
 
 # =========================================================
 # WIKIMEDIA API CHANGELOG
@@ -850,45 +1059,107 @@ def fetch_event_namespace_search():
 # MOROCCO / WIKITECHMA META UPDATES
 # =========================================================
 def fetch_morocco_updates():
-    items, seen_titles = [], set()
-    cutoff = now_utc() - timedelta(hours=RSS_FRESH_HOURS)
-    queries = ["WikiTechMa", '"Wikimedia Morocco"', 'Morocco hackathon', 'Morocco MediaWiki', 'Morocco Toolforge']
-    for q in queries:
+    """
+    Fresh Morocco/WikiTechMa technical events and concrete updates only.
+    Generic initiative-page edits are not treated as news.
+    """
+    items = []
+    seen_titles = set()
+    cutoff = now_utc() - timedelta(days=EVENT_SEARCH_EDIT_DAYS)
+
+    queries = [
+        '"WikiTechMa"',
+        '"Wikimedia Morocco" hackathon',
+        'Morocco MediaWiki',
+        'Morocco Toolforge',
+        'Morocco developer',
+        'Morocco technical workshop',
+    ]
+
+    concrete_terms = [
+        "hackathon", "technical", "developer", "developers", "mediawiki",
+        "toolforge", "wikimedia cloud", "wikidata", "wikifunctions",
+        "programming", "coding", "software", "api", "workshop", "event",
+    ]
+
+    for query in queries:
         try:
             data = mw_api(META_API, {
-                "action": "query", "list": "search", "srsearch": q, "srlimit": 15,
-                "srsort": "last_edit_desc", "srprop": "timestamp|snippet",
+                "action": "query",
+                "list": "search",
+                "srsearch": query,
+                "srlimit": 15,
+                "srsort": "last_edit_desc",
+                "srprop": "timestamp|snippet",
             })
+
             for result in data.get("query", {}).get("search", []):
-                title = result.get("title", "")
+                title = clean_text(result.get("title", ""))
+
                 if not title or title in seen_titles:
                     continue
+
                 ts = parse_iso_datetime(result.get("timestamp"))
                 if not ts or ts < cutoff:
                     continue
+
+                if not (
+                    title.startswith("Event:")
+                    or has_keyword(title, concrete_terms)
+                ):
+                    continue
+
                 page = mw_api(META_API, {
-                    "action": "query", "prop": "extracts", "explaintext": 1,
-                    "exchars": 2500, "titles": title, "redirects": 1,
+                    "action": "query",
+                    "prop": "extracts",
+                    "explaintext": 1,
+                    "exchars": 2500,
+                    "titles": title,
+                    "redirects": 1,
                 })
+
                 pages = page.get("query", {}).get("pages", {})
-                extract = clean_text(next(iter(pages.values())).get("extract", "")) if pages else ""
+                extract = (
+                    clean_text(next(iter(pages.values())).get("extract", ""))
+                    if pages else ""
+                )
+
                 combined = f"{title} {extract}"
+
                 if not has_keyword(combined, MOROCCO_KEYWORDS):
                     continue
-                if not (has_keyword(combined, TECH_KEYWORDS) or "wikitechma" in combined.lower()):
+
+                if not (
+                    has_keyword(title, TECH_KEYWORDS)
+                    or "wikitechma" in title.lower()
+                    or title.startswith("Event:")
+                ):
                     continue
+
                 seen_titles.add(title)
-                url = "https://meta.wikimedia.org/wiki/" + quote(title.replace(" ", "_"), safe="/:_")
+
+                url = (
+                    "https://meta.wikimedia.org/wiki/"
+                    + quote(title.replace(" ", "_"), safe="/:_")
+                )
+
                 items.append({
-                    "kind": "morocco", "title": title, "original_title": title,
-                    "description": extract[:SUMMARY_SOURCE_MAX], "url": url,
-                    "date": ts.date().isoformat(), "priority": 7,
-                    "source": "Meta-Wiki / Wikimedia Morocco", "source_id": f"morocco-meta:{title}:{result.get('pageid','')}",
+                    "kind": "morocco",
+                    "title": title,
+                    "original_title": title,
+                    "description": extract[:SUMMARY_SOURCE_MAX],
+                    "url": url,
+                    "date": ts.date().isoformat(),
+                    "priority": 7,
+                    "source": "Meta-Wiki / Wikimedia Morocco",
+                    "source_id": f"morocco-meta:{title}:{result.get('pageid','')}",
                     "morocco": True,
                 })
+
         except Exception as exc:
-            print(f"Morocco search {q} error: {exc}")
-    return items
+            print(f"Morocco search {query} error: {exc}")
+
+    return items[:4]
 
 # =========================================================
 # IMPORTANCE / FORMAT
@@ -1043,7 +1314,7 @@ def maybe_weekly_summary(state):
 # MAIN
 # =========================================================
 def main():
-    print("WikiTechMa News Bot v8")
+    print("WikiTechMa News Bot v9")
     state = load_state()
 
     items = []
@@ -1075,20 +1346,74 @@ def main():
     items = list(unique.values())
 
     # Morocco first, then importance, then date.
-    items.sort(key=lambda x: (
-        bool(x.get("morocco")), x.get("priority", 0), x.get("date", "")
-    ), reverse=True)
+    items.sort(
+        key=lambda x: (
+            bool(x.get("morocco")),
+            x.get("priority", 0),
+            x.get("date", ""),
+        ),
+        reverse=True,
+    )
 
+    # Same-run semantic dedup across different official sources.
+    semantic_unique = []
+
+    for item in items:
+        title = item.get("original_title") or item.get("title", "")
+        duplicate_index = None
+
+        for idx, existing in enumerate(semantic_unique):
+            existing_title = (
+                existing.get("original_title")
+                or existing.get("title", "")
+            )
+
+            if titles_similar(title, existing_title):
+                duplicate_index = idx
+                break
+
+        if duplicate_index is None:
+            semantic_unique.append(item)
+        else:
+            existing = semantic_unique[duplicate_index]
+
+            if item.get("priority", 0) > existing.get("priority", 0):
+                semantic_unique[duplicate_index] = item
+
+    items = semantic_unique
+
+    source_caps = {
+        "Wikimedia Diff": 2,
+        "Wikimedia Foundation": 1,
+        "Wikitech / Toolforge Changelog": 2,
+        "Wikimedia Status": 2,
+        "Meta-Wiki / Wikimedia Morocco": 2,
+    }
+
+    source_counts = {}
     selected = []
+
     for item in items:
         if is_duplicate(item, state):
             print(f"Duplicate skipped: {item.get('title')}")
             continue
+
+        source = item.get("source", "")
+        cap = source_caps.get(source, MAX_ITEMS_PER_DAY)
+
+        if source_counts.get(source, 0) >= cap:
+            print(f"Source cap skipped: {item.get('title')}")
+            continue
+
         formatted = format_item(item)
+
         if not formatted:
             print(f"Formatting skipped: {item.get('title')}")
             continue
+
         selected.append((item, formatted))
+        source_counts[source] = source_counts.get(source, 0) + 1
+
         if len(selected) >= MAX_ITEMS_PER_DAY:
             break
 
