@@ -2,7 +2,15 @@
   "seen_ids": [
     "7ab2db051fc628525c318a1e1841c708823dd78d388820802d99347cc42c2040",
     "aae2b0fa09f1e05a7f314cacbfb7cf8f3589e2f60a7192bc94231a283bc20b58",
-    "8f79a14d8624e2f3dd3ec4667d647003da9c24580829b09d31487ef854f2ae39"
+    "8f79a14d8624e2f3dd3ec4667d647003da9c24580829b09d31487ef854f2ae39",
+    "88444d74491a9b023131bfca1d86c5989f0ec6cf6e8f517e68fa56a4f50ed968",
+    "52df0a78d78fe7e2f0d410d9b32dada402e977b56234a5f7345c48392036a42c",
+    "887deae6002e9ff445a902042f6e02b433b7077f51564d241dd921351325ec55",
+    "9651caf48eaddcc3a46669198192cd95f2031a0bce127dab657ade2f42454465",
+    "70bf747da4dd73a561e83ce9754b59b17dc67bf4a698c349aa8409aecde849ac",
+    "3b9ab214dcc35002ea62d67fc6e057988477949860154e5bb22d6d1f9c14125c",
+    "bdd6e59a0cc531d12f882906e0fcd83531573cdada1777dfb49db7df78ca3858",
+    "b485b4b078837f0399deebf21fd8cff66ba356bbf00c5e13be045232bbe0bbdf"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -40,6 +48,46 @@
       "title": "Wiki Loves Mingachevir: The Kyrgyz Wikicommunity’s Azerbaijani Adventure",
       "url": "https://diff.wikimedia.org/2026/08/28/wiki-loves-mingachevir-the-kyrgyz-wikicommunitys-azerbaijani-adventure/",
       "sent_at": "2026-08-28T13:43:07.982904+01:00"
+    },
+    {
+      "title": "Wikipedia and other sites slow or unavailable",
+      "url": "https://stspg.io/g0pwm7qfylzf",
+      "sent_at": "2026-08-28T13:51:39.686073+01:00"
+    },
+    {
+      "title": "Six Months of Building Leaders, Bridging Knowledge Gaps, and Strengthening Community by Africa Wiki Women",
+      "url": "https://diff.wikimedia.org/2026/08/28/six-months-of-building-leaders-bridging-knowledge-gaps-and-strengthening-community-by-africa-wiki-women/",
+      "sent_at": "2026-08-28T13:51:39.686101+01:00"
+    },
+    {
+      "title": "Toolforge: option in tool config (",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-08-28T13:51:39.686110+01:00"
+    },
+    {
+      "title": "Toolforge: Help:Toolforge/Running_jobs#Exposing_continuous_jobs_to_the_internet",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-08-28T13:51:39.686116+01:00"
+    },
+    {
+      "title": "Wikimania 2026: Impactful sessions, useful tools, and wonderful people",
+      "url": "https://diff.wikimedia.org/2026/08/28/wikimania-2026-impactful-sessions-useful-tools-and-wonderful-people/",
+      "sent_at": "2026-08-28T13:51:39.686122+01:00"
+    },
+    {
+      "title": "Wikimania 2026: lessons learnt and challenges for the future of free knowledge",
+      "url": "https://diff.wikimedia.org/2026/08/27/wikimania-2026-lessons-learnt-and-challenges-for-the-future-of-free-knowledge/",
+      "sent_at": "2026-08-28T13:51:39.686129+01:00"
+    },
+    {
+      "title": "Countdown Begins to the Language Diversity Conference 2026",
+      "url": "https://diff.wikimedia.org/2026/08/27/countdown-begins-to-the-language-diversity-conference-2026/",
+      "sent_at": "2026-08-28T13:51:39.686135+01:00"
+    },
+    {
+      "title": "Wiki Warriors 2026: Building India’s Indigenous Knowledge Equity, One Edit at a Time",
+      "url": "https://diff.wikimedia.org/2026/08/27/wiki-warriors-2026-building-indias-indigenous-knowledge-equity-one-edit-at-a-time/",
+      "sent_at": "2026-08-28T13:51:39.686141+01:00"
     }
   ],
   "history": [
@@ -72,6 +120,86 @@
       "source": "Wikimedia Technical Blog",
       "morocco": false,
       "sent_at": "2026-08-28T13:43:07.982907+01:00"
+    },
+    {
+      "title": "Wikipedia and other sites slow or unavailable",
+      "original_title": "Wikipedia and other sites slow or unavailable",
+      "url": "https://stspg.io/g0pwm7qfylzf",
+      "kind": "status",
+      "priority": 7,
+      "source": "Wikimedia Status",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686092+01:00"
+    },
+    {
+      "title": "Six Months of Building Leaders, Bridging Knowledge Gaps, and Strengthening Community by Africa Wiki Women",
+      "original_title": "Six Months of Building Leaders, Bridging Knowledge Gaps, and Strengthening Community by Africa Wiki Women",
+      "url": "https://diff.wikimedia.org/2026/08/28/six-months-of-building-leaders-bridging-knowledge-gaps-and-strengthening-community-by-africa-wiki-women/",
+      "kind": "tech_article",
+      "priority": 5,
+      "source": "Wikimedia Technical Blog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686105+01:00"
+    },
+    {
+      "title": "Toolforge: option in tool config (",
+      "original_title": "Toolforge: option in tool config (",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686113+01:00"
+    },
+    {
+      "title": "Toolforge: Help:Toolforge/Running_jobs#Exposing_continuous_jobs_to_the_internet",
+      "original_title": "Toolforge: Help:Toolforge/Running_jobs#Exposing_continuous_jobs_to_the_internet",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686118+01:00"
+    },
+    {
+      "title": "Wikimania 2026: Impactful sessions, useful tools, and wonderful people",
+      "original_title": "Wikimania 2026: Impactful sessions, useful tools, and wonderful people",
+      "url": "https://diff.wikimedia.org/2026/08/28/wikimania-2026-impactful-sessions-useful-tools-and-wonderful-people/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Technical Blog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686124+01:00"
+    },
+    {
+      "title": "Wikimania 2026: lessons learnt and challenges for the future of free knowledge",
+      "original_title": "Wikimania 2026: lessons learnt and challenges for the future of free knowledge",
+      "url": "https://diff.wikimedia.org/2026/08/27/wikimania-2026-lessons-learnt-and-challenges-for-the-future-of-free-knowledge/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Technical Blog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686131+01:00"
+    },
+    {
+      "title": "Countdown Begins to the Language Diversity Conference 2026",
+      "original_title": "Countdown Begins to the Language Diversity Conference 2026",
+      "url": "https://diff.wikimedia.org/2026/08/27/countdown-begins-to-the-language-diversity-conference-2026/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Technical Blog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686137+01:00"
+    },
+    {
+      "title": "Wiki Warriors 2026: Building India’s Indigenous Knowledge Equity, One Edit at a Time",
+      "original_title": "Wiki Warriors 2026: Building India’s Indigenous Knowledge Equity, One Edit at a Time",
+      "url": "https://diff.wikimedia.org/2026/08/27/wiki-warriors-2026-building-indias-indigenous-knowledge-equity-one-edit-at-a-time/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Technical Blog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:51:39.686143+01:00"
     }
   ],
   "last_weekly_summary": ""
