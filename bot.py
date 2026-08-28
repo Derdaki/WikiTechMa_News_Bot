@@ -126,6 +126,66 @@ def clean_text(text):
     return text.strip()
 
 
+def is_bad_text(text):
+    """Return True when a source/response looks like an error page."""
+    if not text:
+        return False
+    lowered = str(text).lower()
+    return any(marker in lowered for marker in BAD_TEXT_MARKERS)
+
+
+def keyword_matches(text, keyword):
+    """Match complete words/phrases; for example, 'api' will not match 'capital'."""
+    text = (text or "").lower()
+    keyword = (keyword or "").lower().strip()
+    if not keyword:
+        return False
+    pattern = r"(?<![a-z0-9])" + re.escape(keyword) + r"(?![a-z0-9])"
+    return bool(re.search(pattern, text))
+
+
+def has_keyword(text, keywords):
+    return any(keyword_matches(text, keyword) for keyword in keywords)
+
+
+def count_keywords(text, keywords):
+    """Count distinct matching keywords/phrases."""
+    return sum(1 for keyword in keywords if keyword_matches(text, keyword))
+
+
+def parse_iso_datetime(value):
+    """Parse ISO-8601 timestamps from Wikimedia APIs/status pages safely."""
+    if not value:
+        return None
+
+    value = str(value).strip()
+
+    try:
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+
+        dt = datetime.fromisoformat(value)
+
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+
+        return dt
+
+    except (ValueError, TypeError):
+        for fmt in (
+            "%Y-%m-%dT%H:%M:%S",
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d",
+        ):
+            try:
+                dt = datetime.strptime(value, fmt)
+                return dt.replace(tzinfo=timezone.utc)
+            except ValueError:
+                pass
+
+    return None
+
+
 def relevance_boost(text):
     score = 0
     if has_keyword(text, MOROCCO_KEYWORDS):
