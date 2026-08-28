@@ -1,5 +1,9 @@
 {
-  "seen_fingerprints": [],
+  "seen_ids": [
+    "7ab2db051fc628525c318a1e1841c708823dd78d388820802d99347cc42c2040",
+    "aae2b0fa09f1e05a7f314cacbfb7cf8f3589e2f60a7192bc94231a283bc20b58",
+    "8f79a14d8624e2f3dd3ec4667d647003da9c24580829b09d31487ef854f2ae39"
+  ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
     "1d3df07d12f4559c726dfe8c75541974e30715e4ab608f5de2d4942deef751cd",
@@ -20,7 +24,55 @@
     "b0ffa0ebf5ecc04c9a2e43d522922ea1555dd419c182430c1c670ebfb43a4da3",
     "b1b9b0f2eafe2c76dd98dbde4b8420da07ac20e5c56ddfe0c4258a2c1459405c"
   ],
-  "stories": {},
-  "history": [],
+  "legacy_fingerprints": [],
+  "stories": [
+    {
+      "title": "Toolforge: Components-api continuous-job run can now be exposed to the internet using the",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-08-28T13:43:07.982870+01:00"
+    },
+    {
+      "title": "Toolforge: Help:Toolforge/Deploy_your_tool#Publishing_a_component_to_the_web",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-08-28T13:43:07.982897+01:00"
+    },
+    {
+      "title": "Wiki Loves Mingachevir: The Kyrgyz Wikicommunity’s Azerbaijani Adventure",
+      "url": "https://diff.wikimedia.org/2026/08/28/wiki-loves-mingachevir-the-kyrgyz-wikicommunitys-azerbaijani-adventure/",
+      "sent_at": "2026-08-28T13:43:07.982904+01:00"
+    }
+  ],
+  "history": [
+    {
+      "title": "Toolforge: Components-api continuous-job run can now be exposed to the internet using the",
+      "original_title": "Toolforge: Components-api continuous-job run can now be exposed to the internet using the",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:43:07.982890+01:00"
+    },
+    {
+      "title": "Toolforge: Help:Toolforge/Deploy_your_tool#Publishing_a_component_to_the_web",
+      "original_title": "Toolforge: Help:Toolforge/Deploy_your_tool#Publishing_a_component_to_the_web",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:43:07.982900+01:00"
+    },
+    {
+      "title": "Wiki Loves Mingachevir: The Kyrgyz Wikicommunity’s Azerbaijani Adventure",
+      "original_title": "Wiki Loves Mingachevir: The Kyrgyz Wikicommunity’s Azerbaijani Adventure",
+      "url": "https://diff.wikimedia.org/2026/08/28/wiki-loves-mingachevir-the-kyrgyz-wikicommunitys-azerbaijani-adventure/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Technical Blog",
+      "morocco": false,
+      "sent_at": "2026-08-28T13:43:07.982907+01:00"
+    }
+  ],
   "last_weekly_summary": ""
 }
