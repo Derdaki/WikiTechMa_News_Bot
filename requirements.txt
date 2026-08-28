@@ -1,6 +1,5 @@
 requests
 feedparser
 icalendar
-deep-translator
 beautifulsoup4
 tzdata
