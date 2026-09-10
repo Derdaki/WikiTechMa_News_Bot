@@ -11,7 +11,9 @@
     "3b9ab214dcc35002ea62d67fc6e057988477949860154e5bb22d6d1f9c14125c",
     "bdd6e59a0cc531d12f882906e0fcd83531573cdada1777dfb49db7df78ca3858",
     "b485b4b078837f0399deebf21fd8cff66ba356bbf00c5e13be045232bbe0bbdf",
-    "4a3f238857f16d801587b49846999dc6af4f6d00e0c9675893a66f61166fb07a"
+    "4a3f238857f16d801587b49846999dc6af4f6d00e0c9675893a66f61166fb07a",
+    "16dda9196d8e9000c435b7f772fa55d947f5a8762894d78dd04c61ea92da73a2",
+    "44f9d904b7928edd9bae35a85cd6a6cded52b5e63bcbadc9a6fe6650049db34e"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -94,6 +96,16 @@
       "title": "Tech News: 2026-36",
       "url": "https://meta.wikimedia.org/wiki/Tech/News/2026/36",
       "sent_at": "2026-08-29T11:44:58.198664+01:00"
+    },
+    {
+      "title": "Toolforge: Jobs-emailer will now include the pod status message if there's one when the pod faile ( phab:T384252 , thanks User:Stormy...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-09-10T17:48:20.198982+01:00"
+    },
+    {
+      "title": "Toolforge: Tool configuration now supports passing build-time environment variables (see Help:Toolforge/Deploy_your_tool#Passing_buil...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-09-10T17:48:20.199015+01:00"
     }
   ],
   "history": [
@@ -216,6 +228,26 @@
       "source": "Meta-Wiki / Tech News",
       "morocco": false,
       "sent_at": "2026-08-29T11:44:58.198690+01:00"
+    },
+    {
+      "title": "Toolforge: Jobs-emailer will now include the pod status message if there's one when the pod faile ( phab:T384252 , thanks User:Stormy...",
+      "original_title": "Toolforge: Jobs-emailer will now include the pod status message if there's one when the pod faile ( phab:T384252 , thanks User:Stormy...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-09-10T17:48:20.199007+01:00"
+    },
+    {
+      "title": "Toolforge: Tool configuration now supports passing build-time environment variables (see Help:Toolforge/Deploy_your_tool#Passing_buil...",
+      "original_title": "Toolforge: Tool configuration now supports passing build-time environment variables (see Help:Toolforge/Deploy_your_tool#Passing_buil...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-09-10T17:48:20.199020+01:00"
     }
   ],
   "last_weekly_summary": "2026-W36"
