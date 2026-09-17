@@ -13,7 +13,8 @@
     "b485b4b078837f0399deebf21fd8cff66ba356bbf00c5e13be045232bbe0bbdf",
     "4a3f238857f16d801587b49846999dc6af4f6d00e0c9675893a66f61166fb07a",
     "16dda9196d8e9000c435b7f772fa55d947f5a8762894d78dd04c61ea92da73a2",
-    "44f9d904b7928edd9bae35a85cd6a6cded52b5e63bcbadc9a6fe6650049db34e"
+    "44f9d904b7928edd9bae35a85cd6a6cded52b5e63bcbadc9a6fe6650049db34e",
+    "ef94583ddbad14f32ec3f6754b0793b21cf21f0ef21e2dd2f408f553dae11ab3"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -106,6 +107,11 @@
       "title": "Toolforge: Tool configuration now supports passing build-time environment variables (see Help:Toolforge/Deploy_your_tool#Passing_buil...",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-09-10T17:48:20.199015+01:00"
+    },
+    {
+      "title": "Planned datacenter switchover",
+      "url": "https://stspg.io/gsnpvq9ngh79",
+      "sent_at": "2026-09-17T18:23:31.735556+01:00"
     }
   ],
   "history": [
@@ -248,6 +254,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-09-10T17:48:20.199020+01:00"
+    },
+    {
+      "title": "Planned datacenter switchover",
+      "original_title": "Planned datacenter switchover",
+      "url": "https://stspg.io/gsnpvq9ngh79",
+      "kind": "maintenance",
+      "priority": 5,
+      "source": "Wikimedia Status",
+      "morocco": false,
+      "sent_at": "2026-09-17T18:23:31.735576+01:00"
     }
   ],
   "last_weekly_summary": "2026-W37"
