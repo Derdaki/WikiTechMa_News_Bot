@@ -14,7 +14,8 @@
     "4a3f238857f16d801587b49846999dc6af4f6d00e0c9675893a66f61166fb07a",
     "16dda9196d8e9000c435b7f772fa55d947f5a8762894d78dd04c61ea92da73a2",
     "44f9d904b7928edd9bae35a85cd6a6cded52b5e63bcbadc9a6fe6650049db34e",
-    "ef94583ddbad14f32ec3f6754b0793b21cf21f0ef21e2dd2f408f553dae11ab3"
+    "ef94583ddbad14f32ec3f6754b0793b21cf21f0ef21e2dd2f408f553dae11ab3",
+    "112240f6cf47abb03cbe20ee0fbb0e8b6e2e1d2e01d059adbffad73137d0c990"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -112,6 +113,11 @@
       "title": "Planned datacenter switchover",
       "url": "https://stspg.io/gsnpvq9ngh79",
       "sent_at": "2026-09-17T18:23:31.735556+01:00"
+    },
+    {
+      "title": "Hardware tools for Wiki/Raspberry JAM at Language Diversity Conference, Ghana 2026",
+      "url": "https://meta.wikimedia.org/wiki/Event:Hardware_tools_for_Wiki/Raspberry_JAM_at_Language_Diversity_Conference%2C_Ghana_2026",
+      "sent_at": "2026-09-18T23:56:03.388466+01:00"
     }
   ],
   "history": [
@@ -264,6 +270,16 @@
       "source": "Wikimedia Status",
       "morocco": false,
       "sent_at": "2026-09-17T18:23:31.735576+01:00"
+    },
+    {
+      "title": "Hardware tools for Wiki/Raspberry JAM at Language Diversity Conference, Ghana 2026",
+      "original_title": "Hardware tools for Wiki/Raspberry JAM at Language Diversity Conference, Ghana 2026",
+      "url": "https://meta.wikimedia.org/wiki/Event:Hardware_tools_for_Wiki/Raspberry_JAM_at_Language_Diversity_Conference%2C_Ghana_2026",
+      "kind": "event",
+      "priority": 4,
+      "source": "Meta-Wiki Event namespace",
+      "morocco": false,
+      "sent_at": "2026-09-18T23:56:03.388486+01:00"
     }
   ],
   "last_weekly_summary": "2026-W37"
