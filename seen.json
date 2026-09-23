@@ -16,7 +16,8 @@
     "44f9d904b7928edd9bae35a85cd6a6cded52b5e63bcbadc9a6fe6650049db34e",
     "ef94583ddbad14f32ec3f6754b0793b21cf21f0ef21e2dd2f408f553dae11ab3",
     "112240f6cf47abb03cbe20ee0fbb0e8b6e2e1d2e01d059adbffad73137d0c990",
-    "763f913abdbfde65baf775a5b4c306fba527c6eee82b5ee248de5e7f4a502ba0"
+    "763f913abdbfde65baf775a5b4c306fba527c6eee82b5ee248de5e7f4a502ba0",
+    "5dab77239a0c8e53131cf481f462c3934954f472bb696edeeaee0a1f823a3cab"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -124,6 +125,11 @@
       "title": "More Programs Aren’t Enough: Why EduWiki Needs Stronger Infrastructure",
       "url": "https://diff.wikimedia.org/2026/09/20/more-programs-arent-enough-why-eduwiki-needs-stronger-infrastructure/",
       "sent_at": "2026-09-20T16:39:13.068364+00:00"
+    },
+    {
+      "title": "Service disruption",
+      "url": "https://stspg.io/0smnkb1vvrtv",
+      "sent_at": "2026-09-23T18:45:31.730123+00:00"
     }
   ],
   "history": [
@@ -296,6 +302,16 @@
       "source": "Wikimedia Diff",
       "morocco": false,
       "sent_at": "2026-09-20T16:39:13.068382+00:00"
+    },
+    {
+      "title": "Service disruption",
+      "original_title": "Service disruption",
+      "url": "https://stspg.io/0smnkb1vvrtv",
+      "kind": "status",
+      "priority": 7,
+      "source": "Wikimedia Status",
+      "morocco": false,
+      "sent_at": "2026-09-23T18:45:31.730144+00:00"
     }
   ],
   "last_weekly_summary": "2026-W38"
