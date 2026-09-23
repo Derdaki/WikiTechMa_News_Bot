@@ -17,7 +17,8 @@
     "ef94583ddbad14f32ec3f6754b0793b21cf21f0ef21e2dd2f408f553dae11ab3",
     "112240f6cf47abb03cbe20ee0fbb0e8b6e2e1d2e01d059adbffad73137d0c990",
     "763f913abdbfde65baf775a5b4c306fba527c6eee82b5ee248de5e7f4a502ba0",
-    "5dab77239a0c8e53131cf481f462c3934954f472bb696edeeaee0a1f823a3cab"
+    "5dab77239a0c8e53131cf481f462c3934954f472bb696edeeaee0a1f823a3cab",
+    "c7cc977f791ffae318ca9ad3cd6f244494c1e07964ba38c8fe97b4eb67b13c38"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -130,6 +131,11 @@
       "title": "Service disruption",
       "url": "https://stspg.io/0smnkb1vvrtv",
       "sent_at": "2026-09-23T18:45:31.730123+00:00"
+    },
+    {
+      "title": "Service disruption",
+      "url": "https://stspg.io/0smnkb1vvrtv",
+      "sent_at": "2026-09-23T21:55:42.256986+00:00"
     }
   ],
   "history": [
@@ -312,6 +318,16 @@
       "source": "Wikimedia Status",
       "morocco": false,
       "sent_at": "2026-09-23T18:45:31.730144+00:00"
+    },
+    {
+      "title": "Service disruption",
+      "original_title": "Service disruption",
+      "url": "https://stspg.io/0smnkb1vvrtv",
+      "kind": "status",
+      "priority": 7,
+      "source": "Wikimedia Status",
+      "morocco": false,
+      "sent_at": "2026-09-23T21:55:42.257008+00:00"
     }
   ],
   "last_weekly_summary": "2026-W38"
