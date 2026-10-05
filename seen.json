@@ -18,7 +18,8 @@
     "112240f6cf47abb03cbe20ee0fbb0e8b6e2e1d2e01d059adbffad73137d0c990",
     "763f913abdbfde65baf775a5b4c306fba527c6eee82b5ee248de5e7f4a502ba0",
     "5dab77239a0c8e53131cf481f462c3934954f472bb696edeeaee0a1f823a3cab",
-    "c7cc977f791ffae318ca9ad3cd6f244494c1e07964ba38c8fe97b4eb67b13c38"
+    "c7cc977f791ffae318ca9ad3cd6f244494c1e07964ba38c8fe97b4eb67b13c38",
+    "4a638721a8ef5dcb230e73dc78b2b6b132c08844bd6415b6d88f344bceffdaf4"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -136,6 +137,11 @@
       "title": "Service disruption",
       "url": "https://stspg.io/0smnkb1vvrtv",
       "sent_at": "2026-09-23T21:55:42.256986+00:00"
+    },
+    {
+      "title": "Toolforge: Now there's a new cli available toolforge logs that allows you to query the logs service, including run-logs but also job...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-10-05T19:27:21.868011+00:00"
     }
   ],
   "history": [
@@ -328,6 +334,16 @@
       "source": "Wikimedia Status",
       "morocco": false,
       "sent_at": "2026-09-23T21:55:42.257008+00:00"
+    },
+    {
+      "title": "Toolforge: Now there's a new cli available toolforge logs that allows you to query the logs service, including run-logs but also job...",
+      "original_title": "Toolforge: Now there's a new cli available toolforge logs that allows you to query the logs service, including run-logs but also job...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-10-05T19:27:21.868030+00:00"
     }
   ],
   "last_weekly_summary": "2026-W40"
