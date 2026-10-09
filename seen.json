@@ -19,7 +19,8 @@
     "763f913abdbfde65baf775a5b4c306fba527c6eee82b5ee248de5e7f4a502ba0",
     "5dab77239a0c8e53131cf481f462c3934954f472bb696edeeaee0a1f823a3cab",
     "c7cc977f791ffae318ca9ad3cd6f244494c1e07964ba38c8fe97b4eb67b13c38",
-    "4a638721a8ef5dcb230e73dc78b2b6b132c08844bd6415b6d88f344bceffdaf4"
+    "4a638721a8ef5dcb230e73dc78b2b6b132c08844bd6415b6d88f344bceffdaf4",
+    "67f3fd5871c543902c078e90b5df9de4e6acae1f2a7aa4e1df54a06e6a42d9eb"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -142,6 +143,11 @@
       "title": "Toolforge: Now there's a new cli available toolforge logs that allows you to query the logs service, including run-logs but also job...",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-10-05T19:27:21.868011+00:00"
+    },
+    {
+      "title": "Indic Wikisource/09Oct2026",
+      "url": "https://meta.wikimedia.org/wiki/Event:Indic_Wikisource/09Oct2026",
+      "sent_at": "2026-10-09T00:54:05.003001+00:00"
     }
   ],
   "history": [
@@ -344,6 +350,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-10-05T19:27:21.868030+00:00"
+    },
+    {
+      "title": "Indic Wikisource/09Oct2026",
+      "original_title": "Indic Wikisource/09Oct2026",
+      "url": "https://meta.wikimedia.org/wiki/Event:Indic_Wikisource/09Oct2026",
+      "kind": "event",
+      "priority": 4,
+      "source": "Meta-Wiki Event namespace",
+      "morocco": false,
+      "sent_at": "2026-10-09T00:54:05.003022+00:00"
     }
   ],
   "last_weekly_summary": "2026-W40"
