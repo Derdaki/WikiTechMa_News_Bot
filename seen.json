@@ -20,7 +20,8 @@
     "5dab77239a0c8e53131cf481f462c3934954f472bb696edeeaee0a1f823a3cab",
     "c7cc977f791ffae318ca9ad3cd6f244494c1e07964ba38c8fe97b4eb67b13c38",
     "4a638721a8ef5dcb230e73dc78b2b6b132c08844bd6415b6d88f344bceffdaf4",
-    "67f3fd5871c543902c078e90b5df9de4e6acae1f2a7aa4e1df54a06e6a42d9eb"
+    "67f3fd5871c543902c078e90b5df9de4e6acae1f2a7aa4e1df54a06e6a42d9eb",
+    "8674ccd93effab43401d4ab7f090fb04af24ec257d5aa46f49c911ceaff4fb04"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -148,6 +149,11 @@
       "title": "Indic Wikisource/09Oct2026",
       "url": "https://meta.wikimedia.org/wiki/Event:Indic_Wikisource/09Oct2026",
       "sent_at": "2026-10-09T00:54:05.003001+00:00"
+    },
+    {
+      "title": "Tech News: 2026-42",
+      "url": "https://meta.wikimedia.org/wiki/Tech/News/2026/42",
+      "sent_at": "2026-10-13T21:40:38.715676+00:00"
     }
   ],
   "history": [
@@ -360,6 +366,16 @@
       "source": "Meta-Wiki Event namespace",
       "morocco": false,
       "sent_at": "2026-10-09T00:54:05.003022+00:00"
+    },
+    {
+      "title": "Tech News: 2026-42",
+      "original_title": "Tech News: 2026-42",
+      "url": "https://meta.wikimedia.org/wiki/Tech/News/2026/42",
+      "kind": "tech_news",
+      "priority": 5,
+      "source": "Meta-Wiki / Tech News",
+      "morocco": false,
+      "sent_at": "2026-10-13T21:40:38.715698+00:00"
     }
   ],
   "last_weekly_summary": "2026-W41"
