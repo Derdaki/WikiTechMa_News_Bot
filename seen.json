@@ -23,7 +23,8 @@
     "67f3fd5871c543902c078e90b5df9de4e6acae1f2a7aa4e1df54a06e6a42d9eb",
     "8674ccd93effab43401d4ab7f090fb04af24ec257d5aa46f49c911ceaff4fb04",
     "4a01dc272afcfabd2a5a195b03b0257f8967e9680494e239ebbe5080c0883d15",
-    "e7390349d0a4b170de2229b13aff1b54e0b37480f894dd184ea31dac400f3e9d"
+    "e7390349d0a4b170de2229b13aff1b54e0b37480f894dd184ea31dac400f3e9d",
+    "8178250536b09668868423fcb92da44303b25ed2d5818ef28c9ca27376c2d865"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -166,6 +167,11 @@
       "title": "Indic MediaWiki Developers User Group WikiConference India 2026 Report",
       "url": "https://diff.wikimedia.org/2026/10/17/indic-mediawiki-developers-user-group-wikiconference-india-2026-report/",
       "sent_at": "2026-10-17T11:17:34.113349+00:00"
+    },
+    {
+      "title": "Toolforge: Credentials used by a tool to access ToolsDB and Wiki Replicas can now be rotated by placing a special file in the tool ho...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-10-20T17:40:48.046346+00:00"
     }
   ],
   "history": [
@@ -408,6 +414,16 @@
       "source": "Wikimedia Diff",
       "morocco": false,
       "sent_at": "2026-10-17T11:17:34.113368+00:00"
+    },
+    {
+      "title": "Toolforge: Credentials used by a tool to access ToolsDB and Wiki Replicas can now be rotated by placing a special file in the tool ho...",
+      "original_title": "Toolforge: Credentials used by a tool to access ToolsDB and Wiki Replicas can now be rotated by placing a special file in the tool ho...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-10-20T17:40:48.046368+00:00"
     }
   ],
   "last_weekly_summary": "2026-W42"
