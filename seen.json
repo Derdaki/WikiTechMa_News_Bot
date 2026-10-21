@@ -24,7 +24,8 @@
     "8674ccd93effab43401d4ab7f090fb04af24ec257d5aa46f49c911ceaff4fb04",
     "4a01dc272afcfabd2a5a195b03b0257f8967e9680494e239ebbe5080c0883d15",
     "e7390349d0a4b170de2229b13aff1b54e0b37480f894dd184ea31dac400f3e9d",
-    "8178250536b09668868423fcb92da44303b25ed2d5818ef28c9ca27376c2d865"
+    "8178250536b09668868423fcb92da44303b25ed2d5818ef28c9ca27376c2d865",
+    "12874f3f7f7577d74e862f62aaaf82daaa856cd627804b59622bd96a911ffe27"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -172,6 +173,11 @@
       "title": "Toolforge: Credentials used by a tool to access ToolsDB and Wiki Replicas can now be rotated by placing a special file in the tool ho...",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-10-20T17:40:48.046346+00:00"
+    },
+    {
+      "title": "Impact of PHP vulnerabilities on Wikimedia Cloud Services",
+      "url": "https://diff.wikimedia.org/2026/10/21/impact-of-php-vulnerabilities-on-wikimedia-cloud-services/",
+      "sent_at": "2026-10-21T23:50:40.601558+00:00"
     }
   ],
   "history": [
@@ -424,6 +430,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-10-20T17:40:48.046368+00:00"
+    },
+    {
+      "title": "Impact of PHP vulnerabilities on Wikimedia Cloud Services",
+      "original_title": "Impact of PHP vulnerabilities on Wikimedia Cloud Services",
+      "url": "https://diff.wikimedia.org/2026/10/21/impact-of-php-vulnerabilities-on-wikimedia-cloud-services/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Diff",
+      "morocco": false,
+      "sent_at": "2026-10-21T23:50:40.601580+00:00"
     }
   ],
   "last_weekly_summary": "2026-W42"
