@@ -26,7 +26,8 @@
     "e7390349d0a4b170de2229b13aff1b54e0b37480f894dd184ea31dac400f3e9d",
     "8178250536b09668868423fcb92da44303b25ed2d5818ef28c9ca27376c2d865",
     "12874f3f7f7577d74e862f62aaaf82daaa856cd627804b59622bd96a911ffe27",
-    "4128646fe0208a45cd680f44025cac4f0984e9c9cb9ed7ecafac536f84be2ce2"
+    "4128646fe0208a45cd680f44025cac4f0984e9c9cb9ed7ecafac536f84be2ce2",
+    "b87300ee939e70c5d9d035274ea92703028ae9ee627e4d89a5a98a73f76631e0"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -184,6 +185,11 @@
       "title": "Wikis read-only: Datacenter switchover",
       "url": "https://stspg.io/151zbsx0qrky",
       "sent_at": "2026-10-22T12:41:23.366893+00:00"
+    },
+    {
+      "title": "Maintenance",
+      "url": "https://stspg.io/4kqxkq9yrtvp",
+      "sent_at": "2026-10-22T17:47:09.128280+00:00"
     }
   ],
   "history": [
@@ -456,6 +462,16 @@
       "source": "Wikimedia Status",
       "morocco": false,
       "sent_at": "2026-10-22T12:41:23.366912+00:00"
+    },
+    {
+      "title": "Maintenance",
+      "original_title": "Maintenance",
+      "url": "https://stspg.io/4kqxkq9yrtvp",
+      "kind": "status",
+      "priority": 5,
+      "source": "Wikimedia Status",
+      "morocco": false,
+      "sent_at": "2026-10-22T17:47:09.128304+00:00"
     }
   ],
   "last_weekly_summary": "2026-W42"
