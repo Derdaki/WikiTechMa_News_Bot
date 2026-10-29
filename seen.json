@@ -27,7 +27,8 @@
     "8178250536b09668868423fcb92da44303b25ed2d5818ef28c9ca27376c2d865",
     "12874f3f7f7577d74e862f62aaaf82daaa856cd627804b59622bd96a911ffe27",
     "4128646fe0208a45cd680f44025cac4f0984e9c9cb9ed7ecafac536f84be2ce2",
-    "b87300ee939e70c5d9d035274ea92703028ae9ee627e4d89a5a98a73f76631e0"
+    "b87300ee939e70c5d9d035274ea92703028ae9ee627e4d89a5a98a73f76631e0",
+    "86e1e466f72ca5676f75b13e1395bde7d78e624f6fd779b415b5a57bbf0163bd"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -190,6 +191,11 @@
       "title": "Maintenance",
       "url": "https://stspg.io/4kqxkq9yrtvp",
       "sent_at": "2026-10-22T17:47:09.128280+00:00"
+    },
+    {
+      "title": "Toolforge: New beta feature: tool maintainers can opt in to receive an email when their tool is misbehaving. Turn it on with defaults...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-10-29T17:13:16.851819+00:00"
     }
   ],
   "history": [
@@ -472,6 +478,16 @@
       "source": "Wikimedia Status",
       "morocco": false,
       "sent_at": "2026-10-22T17:47:09.128304+00:00"
+    },
+    {
+      "title": "Toolforge: New beta feature: tool maintainers can opt in to receive an email when their tool is misbehaving. Turn it on with defaults...",
+      "original_title": "Toolforge: New beta feature: tool maintainers can opt in to receive an email when their tool is misbehaving. Turn it on with defaults...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-10-29T17:13:16.851838+00:00"
     }
   ],
   "last_weekly_summary": "2026-W43"
