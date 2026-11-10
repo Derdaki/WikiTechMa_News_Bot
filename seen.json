@@ -30,7 +30,8 @@
     "b87300ee939e70c5d9d035274ea92703028ae9ee627e4d89a5a98a73f76631e0",
     "86e1e466f72ca5676f75b13e1395bde7d78e624f6fd779b415b5a57bbf0163bd",
     "eee831530baedf3a0a8279f5ce73691169b803a03b9290a825783620021fe2c1",
-    "1beced66b7b72690c28311b91b56f9c731dcb382030f8a4d548ea6f010593311"
+    "1beced66b7b72690c28311b91b56f9c731dcb382030f8a4d548ea6f010593311",
+    "09a80bddc311b7d355b576ff770d062d28f1c2db38f2d0e632d1f97cea5b680b"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -208,6 +209,11 @@
       "title": "Toolforge: New node22 pre-built image available ( phab:T443499 )",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-11-04T22:17:35.988009+00:00"
+    },
+    {
+      "title": "Toolforge: Components-api now supports webservice components, using component_type: webservice in the tool config ( phab:T362077 , se...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-11-10T19:27:07.149243+00:00"
     }
   ],
   "history": [
@@ -520,6 +526,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-11-04T22:17:35.988028+00:00"
+    },
+    {
+      "title": "Toolforge: Components-api now supports webservice components, using component_type: webservice in the tool config ( phab:T362077 , se...",
+      "original_title": "Toolforge: Components-api now supports webservice components, using component_type: webservice in the tool config ( phab:T362077 , se...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-11-10T19:27:07.149267+00:00"
     }
   ],
   "last_weekly_summary": "2026-W45"
