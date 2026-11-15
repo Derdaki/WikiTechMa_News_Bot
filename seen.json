@@ -33,7 +33,8 @@
     "1beced66b7b72690c28311b91b56f9c731dcb382030f8a4d548ea6f010593311",
     "09a80bddc311b7d355b576ff770d062d28f1c2db38f2d0e632d1f97cea5b680b",
     "58b8be87fb59707e6a2d2bbdaa15bc60fd3f4d2c03f236f8cd6c43ba038de332",
-    "b126955ad09c6980bb83a499d9bb9280892b550b1c7de99b7fa71c3bd91d2399"
+    "b126955ad09c6980bb83a499d9bb9280892b550b1c7de99b7fa71c3bd91d2399",
+    "5d451cc74b02b2516ee446bb09b838e4677ede0a4f640bbf3d845b2543350dac"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -226,6 +227,11 @@
       "title": "Toolforge: Components-api now supports webservice components, using component_type: webservice in the tool config. As part of this ch...",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-11-12T21:58:54.818325+00:00"
+    },
+    {
+      "title": "Tools don’t die from bugs: what thousands of Toolforge tools reveal about how Wikimedia runs",
+      "url": "https://diff.wikimedia.org/2026/11/15/tools-dont-die-from-bugs-what-thousands-of-toolforge-tools-reveal-about-how-wikimedia-runs/",
+      "sent_at": "2026-11-15T08:40:36.957342+00:00"
     }
   ],
   "history": [
@@ -568,6 +574,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-11-12T21:58:54.818346+00:00"
+    },
+    {
+      "title": "Tools don’t die from bugs: what thousands of Toolforge tools reveal about how Wikimedia runs",
+      "original_title": "Tools don’t die from bugs: what thousands of Toolforge tools reveal about how Wikimedia runs",
+      "url": "https://diff.wikimedia.org/2026/11/15/tools-dont-die-from-bugs-what-thousands-of-toolforge-tools-reveal-about-how-wikimedia-runs/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Diff",
+      "morocco": false,
+      "sent_at": "2026-11-15T08:40:36.957366+00:00"
     }
   ],
   "last_weekly_summary": "2026-W46"
