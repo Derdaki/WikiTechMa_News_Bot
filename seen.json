@@ -34,7 +34,8 @@
     "09a80bddc311b7d355b576ff770d062d28f1c2db38f2d0e632d1f97cea5b680b",
     "58b8be87fb59707e6a2d2bbdaa15bc60fd3f4d2c03f236f8cd6c43ba038de332",
     "b126955ad09c6980bb83a499d9bb9280892b550b1c7de99b7fa71c3bd91d2399",
-    "5d451cc74b02b2516ee446bb09b838e4677ede0a4f640bbf3d845b2543350dac"
+    "5d451cc74b02b2516ee446bb09b838e4677ede0a4f640bbf3d845b2543350dac",
+    "36d500180a7240477a0f074805b820f4081f1a892bea793e2f928da269ae1fee"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -232,6 +233,11 @@
       "title": "Tools don’t die from bugs: what thousands of Toolforge tools reveal about how Wikimedia runs",
       "url": "https://diff.wikimedia.org/2026/11/15/tools-dont-die-from-bugs-what-thousands-of-toolforge-tools-reveal-about-how-wikimedia-runs/",
       "sent_at": "2026-11-15T08:40:36.957342+00:00"
+    },
+    {
+      "title": "Navigating WikiIndaba 2026 Hackathon",
+      "url": "https://diff.wikimedia.org/2026/11/19/navigating-wikiindaba-2026-hackathon/",
+      "sent_at": "2026-11-19T18:45:11.780461+00:00"
     }
   ],
   "history": [
@@ -584,6 +590,16 @@
       "source": "Wikimedia Diff",
       "morocco": false,
       "sent_at": "2026-11-15T08:40:36.957366+00:00"
+    },
+    {
+      "title": "Navigating WikiIndaba 2026 Hackathon",
+      "original_title": "Navigating WikiIndaba 2026 Hackathon",
+      "url": "https://diff.wikimedia.org/2026/11/19/navigating-wikiindaba-2026-hackathon/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Diff",
+      "morocco": false,
+      "sent_at": "2026-11-19T18:45:11.780483+00:00"
     }
   ],
   "last_weekly_summary": "2026-W46"
