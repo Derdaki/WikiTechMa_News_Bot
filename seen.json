@@ -35,7 +35,8 @@
     "58b8be87fb59707e6a2d2bbdaa15bc60fd3f4d2c03f236f8cd6c43ba038de332",
     "b126955ad09c6980bb83a499d9bb9280892b550b1c7de99b7fa71c3bd91d2399",
     "5d451cc74b02b2516ee446bb09b838e4677ede0a4f640bbf3d845b2543350dac",
-    "36d500180a7240477a0f074805b820f4081f1a892bea793e2f928da269ae1fee"
+    "36d500180a7240477a0f074805b820f4081f1a892bea793e2f928da269ae1fee",
+    "596f64d7bf7a82c26e9121f8cbb665f8c53caaed9eefb6dafec775f7b7be3946"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -238,6 +239,11 @@
       "title": "Navigating WikiIndaba 2026 Hackathon",
       "url": "https://diff.wikimedia.org/2026/11/19/navigating-wikiindaba-2026-hackathon/",
       "sent_at": "2026-11-19T18:45:11.780461+00:00"
+    },
+    {
+      "title": "Building the tools that help Africa tell its own stories: PULA at the WikiIndaba Hackathon 2026",
+      "url": "https://diff.wikimedia.org/2026/11/23/building-the-tools-that-help-africa-tell-its-own-stories-pula-at-the-wikiindaba-hackathon-2026/",
+      "sent_at": "2026-11-23T13:54:32.828115+00:00"
     }
   ],
   "history": [
@@ -600,6 +606,16 @@
       "source": "Wikimedia Diff",
       "morocco": false,
       "sent_at": "2026-11-19T18:45:11.780483+00:00"
+    },
+    {
+      "title": "Building the tools that help Africa tell its own stories: PULA at the WikiIndaba Hackathon 2026",
+      "original_title": "Building the tools that help Africa tell its own stories: PULA at the WikiIndaba Hackathon 2026",
+      "url": "https://diff.wikimedia.org/2026/11/23/building-the-tools-that-help-africa-tell-its-own-stories-pula-at-the-wikiindaba-hackathon-2026/",
+      "kind": "tech_article",
+      "priority": 5,
+      "source": "Wikimedia Diff",
+      "morocco": false,
+      "sent_at": "2026-11-23T13:54:32.828134+00:00"
     }
   ],
   "last_weekly_summary": "2026-W47"
