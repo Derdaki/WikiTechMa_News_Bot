@@ -37,7 +37,8 @@
     "5d451cc74b02b2516ee446bb09b838e4677ede0a4f640bbf3d845b2543350dac",
     "36d500180a7240477a0f074805b820f4081f1a892bea793e2f928da269ae1fee",
     "596f64d7bf7a82c26e9121f8cbb665f8c53caaed9eefb6dafec775f7b7be3946",
-    "6fc7478ede3e88d08eafd2acbf086dc966a274a37fae3e07be53fecd40115874"
+    "6fc7478ede3e88d08eafd2acbf086dc966a274a37fae3e07be53fecd40115874",
+    "9bd9124d26525a47bb2774d83b39651e3e4ce9bb428f42e7fccab127150817dd"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -250,6 +251,11 @@
       "title": "Indic Wikimedia Hackathon Kochi 2026",
       "url": "https://meta.wikimedia.org/wiki/Event:Indic_Wikimedia_Hackathon_Kochi_2026",
       "sent_at": "2026-11-24T01:25:15.063861+00:00"
+    },
+    {
+      "title": "Toolforge: Components-cli now has two new aliases toolforge config and toolforge deploy that includes all the functionality toolforge...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "sent_at": "2026-11-25T16:34:48.008509+00:00"
     }
   ],
   "history": [
@@ -632,6 +638,16 @@
       "source": "Meta-Wiki Event namespace",
       "morocco": false,
       "sent_at": "2026-11-24T01:25:15.063881+00:00"
+    },
+    {
+      "title": "Toolforge: Components-cli now has two new aliases toolforge config and toolforge deploy that includes all the functionality toolforge...",
+      "original_title": "Toolforge: Components-cli now has two new aliases toolforge config and toolforge deploy that includes all the functionality toolforge...",
+      "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
+      "kind": "toolforge",
+      "priority": 5,
+      "source": "Wikitech / Toolforge Changelog",
+      "morocco": false,
+      "sent_at": "2026-11-25T16:34:48.008531+00:00"
     }
   ],
   "last_weekly_summary": "2026-W47"
