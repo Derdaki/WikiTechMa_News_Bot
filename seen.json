@@ -38,7 +38,8 @@
     "36d500180a7240477a0f074805b820f4081f1a892bea793e2f928da269ae1fee",
     "596f64d7bf7a82c26e9121f8cbb665f8c53caaed9eefb6dafec775f7b7be3946",
     "6fc7478ede3e88d08eafd2acbf086dc966a274a37fae3e07be53fecd40115874",
-    "9bd9124d26525a47bb2774d83b39651e3e4ce9bb428f42e7fccab127150817dd"
+    "9bd9124d26525a47bb2774d83b39651e3e4ce9bb428f42e7fccab127150817dd",
+    "0981e49193d03b18ac5128d055f4f38e0e0d64d238d881abcc511ce5b635c8b2"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -256,6 +257,11 @@
       "title": "Toolforge: Components-cli now has two new aliases toolforge config and toolforge deploy that includes all the functionality toolforge...",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-11-25T16:34:48.008509+00:00"
+    },
+    {
+      "title": "Tech News: 2026-49",
+      "url": "https://meta.wikimedia.org/wiki/Tech/News/2026/49",
+      "sent_at": "2026-11-27T22:26:11.845361+00:00"
     }
   ],
   "history": [
@@ -648,6 +654,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-11-25T16:34:48.008531+00:00"
+    },
+    {
+      "title": "Tech News: 2026-49",
+      "original_title": "Tech News: 2026-49",
+      "url": "https://meta.wikimedia.org/wiki/Tech/News/2026/49",
+      "kind": "tech_news",
+      "priority": 5,
+      "source": "Meta-Wiki / Tech News",
+      "morocco": false,
+      "sent_at": "2026-11-27T22:26:11.845379+00:00"
     }
   ],
   "last_weekly_summary": "2026-W47"
