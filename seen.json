@@ -39,7 +39,8 @@
     "596f64d7bf7a82c26e9121f8cbb665f8c53caaed9eefb6dafec775f7b7be3946",
     "6fc7478ede3e88d08eafd2acbf086dc966a274a37fae3e07be53fecd40115874",
     "9bd9124d26525a47bb2774d83b39651e3e4ce9bb428f42e7fccab127150817dd",
-    "0981e49193d03b18ac5128d055f4f38e0e0d64d238d881abcc511ce5b635c8b2"
+    "0981e49193d03b18ac5128d055f4f38e0e0d64d238d881abcc511ce5b635c8b2",
+    "1fa6f718d7b30fc91f5c4db7477a85e04f7af6f87bf7bd105194ebf27494a994"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -262,6 +263,11 @@
       "title": "Tech News: 2026-49",
       "url": "https://meta.wikimedia.org/wiki/Tech/News/2026/49",
       "sent_at": "2026-11-27T22:26:11.845361+00:00"
+    },
+    {
+      "title": "Bringing Wikimedia Innovation Closer to Communities: WikiIndaba 2026 Hackathon Satellite Event in Dutse, Nigeria",
+      "url": "https://diff.wikimedia.org/2026/11/30/bringing-wikimedia-innovation-closer-to-communities-wikiindaba-2026-hackathon-satellite-event-in-dutse-nigeria/",
+      "sent_at": "2026-12-01T08:19:01.631980+00:00"
     }
   ],
   "history": [
@@ -664,6 +670,16 @@
       "source": "Meta-Wiki / Tech News",
       "morocco": false,
       "sent_at": "2026-11-27T22:26:11.845379+00:00"
+    },
+    {
+      "title": "Bringing Wikimedia Innovation Closer to Communities: WikiIndaba 2026 Hackathon Satellite Event in Dutse, Nigeria",
+      "original_title": "Bringing Wikimedia Innovation Closer to Communities: WikiIndaba 2026 Hackathon Satellite Event in Dutse, Nigeria",
+      "url": "https://diff.wikimedia.org/2026/11/30/bringing-wikimedia-innovation-closer-to-communities-wikiindaba-2026-hackathon-satellite-event-in-dutse-nigeria/",
+      "kind": "tech_article",
+      "priority": 4,
+      "source": "Wikimedia Diff",
+      "morocco": false,
+      "sent_at": "2026-12-01T08:19:01.632002+00:00"
     }
   ],
   "last_weekly_summary": "2026-W48"
