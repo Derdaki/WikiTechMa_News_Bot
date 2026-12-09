@@ -66,9 +66,9 @@ Use exactly one production scheduler pointing to one authoritative state. Follow
 1. Create a private Git repository and branch for runtime state. Commit the latest V9 seen.json there. Action concurrency covers production jobs in the bot repository. Remote state checkpoints are required before each Telegram submission and after its result.
 2. Set WIKITECHMA_STATE_REPOSITORY to owner/repo and, if needed, WIKITECHMA_STATE_BRANCH. Store a scoped contents read/write token for the state repository as WIKITECHMA_STATE_TOKEN. The public bot repository only needs read access in this workflow.
 3. Keep TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in repository secrets. Optionally set TELEGRAM_ADMIN_CHAT_ID to a separate chat. The publisher also verifies the resolved chat IDs before sending an administrator alert.
-4. After reviewing and merging the branch, run the workflow manually for a credential-free preview. Set repository variable WIKITECHMA_V10_LIVE to true only when ready to enable default-branch scheduled publishing.
+4. Run state-preflight on the development branch before stopping V9. Follow the cutover checklist to promote the reviewed revision, enable WIKITECHMA_V10_LIVE, and start a controlled publish run.
 
-Manual workflow runs always preview. Workflow logs contain totals and health labels. Detailed audit data stays with the private runtime state. The private runtime repository also receives latest-collection-report.json. A failed or rejected Git state push stops the run.
+Manual runs default to preview. State-preflight verifies private read and write access and runs a dry collection against the seed. Manual publish requires the default branch and the same live gate and concurrency group as scheduled publishing. Workflow logs contain totals and health labels. Detailed audit data stays with the private runtime state. The private runtime repository also receives latest-collection-report.json. A failed or rejected Git state push stops the run.
 
 ### Toolforge
 
