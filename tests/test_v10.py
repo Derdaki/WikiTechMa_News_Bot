@@ -190,7 +190,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_wikidata_editing_campaign_is_not_a_technical_programme(self):
         event = Candidate("event-namespace", "campaign", "Improving the visibility of scientists on Wikidata",
-                          BASE, "event", text="Participants will learn to edit Wikidata items during this local workshop.")
+                          BASE, "event", text="Participants will learn to edit Wikidata items during this local workshop. Biographies cover influential research techniques.")
         event.fields.update(verified=True, online=True, ma_eligibility="Unconfirmed", start="2027-01-02")
         verdict = score(event, NOW)
         self.assertFalse(verdict.accepted)

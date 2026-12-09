@@ -36,7 +36,7 @@ TECHNICAL_PROGRAMME = re.compile(
     r"hackathon|programming|software development|developer (?:training|workshop|conference)|"
     r"query language|sparql|wikibase|toolforge|openrefine|quickstatements|mediawiki|wikifunctions|"
     r"rest api|action api|structured data (?:tool|workflow|import|upload)|script(?:ing| development)|"
-    r"technique|programmation|développement logiciel|هاكاثون|برمج|استعلام|أدوات تقنية", re.I)
+    r"atelier(?:s)? technique|formation(?:s)? technique|programme technique|programmation|développement logiciel|هاكاثون|برمج|استعلام|أدوات تقنية", re.I)
 DAYS = {"tech-news": 8, "api-changelog": 7, "cloud-announce": 7}
 EVENT_CATEGORIES = {"event", "opportunity"}
 
