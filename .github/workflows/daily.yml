@@ -1,49 +1,122 @@
+
 name: WikiTechMa News Bot
 
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    - cron: "3,13,23,33,43,53 * * * *"
       timezone: "Africa/Casablanca"
-
+    - cron: "0 18 * * 0"
+      timezone: "Africa/Casablanca"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Collection mode"
+        type: choice
+        default: preview
+        options:
+          - preview
+          - state-preflight
+          - publish
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: wikitechma-v10-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  send-news:
+  preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'preview'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python bot.py --mode all --dry-run --quiet
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Run WikiTechMa News Bot
+  runtime:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight') ||
+      (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+        vars.WIKITECHMA_V10_LIVE == 'true' &&
+        (github.event_name == 'schedule' ||
+          (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify private runtime repository
         env:
+          GH_TOKEN: ${{ secrets.WIKITECHMA_STATE_TOKEN }}
+          STATE_REPOSITORY: ${{ vars.WIKITECHMA_STATE_REPOSITORY }}
+        run: |
+          if [[ ! "$STATE_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]; then
+            echo "Set WIKITECHMA_STATE_REPOSITORY to a private runtime repository."
+            exit 1
+          fi
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "WIKITECHMA_STATE_TOKEN is required for private runtime checkpoints."
+            exit 1
+          fi
+          test "$(gh api "repos/$STATE_REPOSITORY" --jq .private)" = true
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.WIKITECHMA_STATE_REPOSITORY }}
+          ref: ${{ vars.WIKITECHMA_STATE_BRANCH || 'main' }}
+          path: .bot-state
+          token: ${{ secrets.WIKITECHMA_STATE_TOKEN }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Verify seeded publication history
+        run: |
+          python -c "from pathlib import Path; from storage.state import read_state; read_state(Path('.bot-state/seen.json'), require_existing=True)"
+      - name: Verify Actions can read and write private state
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight'
+        working-directory: .bot-state
+        run: |
+          ref="refs/heads/actions-preflight/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          head="$(git rev-parse HEAD)"
+          git push origin "$head:$ref"
+          trap 'git push origin ":$ref"' EXIT
+          test "$(git ls-remote --exit-code origin "$ref" | cut -f1)" = "$head"
+          sha256sum seen.json
+      - name: Preview against the private publication history
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight'
+        env:
+          STATE_FILE: ".bot-state/seen.json"
+        run: python bot.py --mode all --dry-run --quiet
+      - name: Prepare repository-backed checkpoints
+        if: github.event_name == 'schedule' || inputs.mode == 'publish'
+        run: |
+          git -C .bot-state config user.name "github-actions[bot]"
+          git -C .bot-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Collect and publish due updates
+        if: github.event_name == 'schedule' || inputs.mode == 'publish'
+        env:
+          DRY_RUN: "false"
+          GIT_CHECKPOINT: "true"
+          STATE_FILE: ".bot-state/seen.json"
+          REPORT_FILE: ".bot-state/latest-collection-report.json"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python bot.py
-
-      - name: Save bot state
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add seen.json
-
-          if git diff --cached --quiet; then
-            echo "No state changes."
-          else
-            git commit -m "Update WikiTechMa bot state"
-            git push
-          fi
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          TRANSLATION_URL: ${{ vars.WIKITECHMA_TRANSLATION_URL }}
+          TRANSLATION_API_KEY: ${{ secrets.WIKITECHMA_TRANSLATION_API_KEY }}
+          MAX_ITEMS_PER_DAY: ${{ vars.MAX_ITEMS_PER_DAY }}
+          INCIDENT_INTERVAL_MINUTES: ${{ vars.INCIDENT_INTERVAL_MINUTES }}
+          NEWS_INTERVAL_MINUTES: ${{ vars.NEWS_INTERVAL_MINUTES }}
+          EVENT_INTERVAL_MINUTES: ${{ vars.EVENT_INTERVAL_MINUTES }}
+          REMINDER_HOUR: ${{ vars.REMINDER_HOUR }}
+          DIGEST_HOUR: ${{ vars.DIGEST_HOUR }}
+        run: python bot.py --quiet
