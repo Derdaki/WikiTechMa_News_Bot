@@ -41,7 +41,8 @@
     "9bd9124d26525a47bb2774d83b39651e3e4ce9bb428f42e7fccab127150817dd",
     "0981e49193d03b18ac5128d055f4f38e0e0d64d238d881abcc511ce5b635c8b2",
     "1fa6f718d7b30fc91f5c4db7477a85e04f7af6f87bf7bd105194ebf27494a994",
-    "7aa294fe8792d1e6350a91b9bc599e37649ecf0df17215f05c04027c166ae254"
+    "7aa294fe8792d1e6350a91b9bc599e37649ecf0df17215f05c04027c166ae254",
+    "fceb39c4a0e610feaafc70acbc7cff0b53bc60eff7de94c6240ca766a59a49f6"
   ],
   "legacy_seen": [
     "0bcde8bf4fec100f039b221e05345f6941eaf619024ef34f9e1877a609c19a22",
@@ -274,6 +275,11 @@
       "title": "Toolforge: toolforge deploy * and toolforge components deployment * commands now don't show the configuration used for the deployment...",
       "url": "https://wikitech.wikimedia.org/wiki/Portal:Toolforge/Changelog",
       "sent_at": "2026-12-02T07:26:46.117320+00:00"
+    },
+    {
+      "title": "BioCommons 2026",
+      "url": "https://meta.wikimedia.org/wiki/Event:BioCommons_2026",
+      "sent_at": "2026-12-09T00:28:33.909522+00:00"
     }
   ],
   "history": [
@@ -696,6 +702,16 @@
       "source": "Wikitech / Toolforge Changelog",
       "morocco": false,
       "sent_at": "2026-12-02T07:26:46.117346+00:00"
+    },
+    {
+      "title": "BioCommons 2026",
+      "original_title": "BioCommons 2026",
+      "url": "https://meta.wikimedia.org/wiki/Event:BioCommons_2026",
+      "kind": "event",
+      "priority": 4,
+      "source": "Meta-Wiki Event namespace",
+      "morocco": false,
+      "sent_at": "2026-12-09T00:28:33.909539+00:00"
     }
   ],
   "last_weekly_summary": "2026-W49"
