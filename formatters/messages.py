@@ -168,10 +168,18 @@ def render(item, now):
         m.section("About the event", summary, 500)
         m.section("Who should participate?", f.get("requirements") or audience or UNKNOWN)
         relevance = why or (f.get("eligibility") if f.get("ma_eligibility") == "Confirmed" else "")
+        if not relevance:
+            programmes = (
+                (r"mediawiki", "The programme covers MediaWiki development or how its tools work. That knowledge is applicable to maintaining Wikimedia sites and tools used by Moroccan contributors."),
+                (r"wikidata|wikibase|sparql", "The programme covers Wikidata or Wikibase workflows that contributors can apply to Wikimedia projects in Morocco."),
+                (r"toolforge|cloud vps", "The programme covers services that Moroccan bot and tool maintainers can use to run and maintain their projects."),
+                (r"wikifunctions", "The programme covers reusable functions, which contributors can apply when building multilingual Wikimedia content."),
+            )
+            relevance = next((detail for pattern, detail in programmes
+                              if re.search(pattern, item.text, re.I)), "")
         if not relevance and f.get("online"):
             relevance = "The organizer lists an online option for this technical programme."
-        m.section("Why it matters to Moroccan contributors", relevance or
-                  "The official page describes the programme and participation requirements.")
+        m.section("Why it matters to Moroccan contributors", relevance)
         m.link("Official event page", item.url)
         if f.get("event_status") not in {"Cancelled", "Postponed"}:
             if not f.get("registration_closed"):

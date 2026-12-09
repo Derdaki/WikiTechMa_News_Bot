@@ -188,6 +188,14 @@ class EvidenceTests(unittest.TestCase):
         generic = item(title="Reasons to donate to Wikipedia")
         self.assertFalse(score(generic, NOW).accepted)
 
+    def test_wikidata_editing_campaign_is_not_a_technical_programme(self):
+        event = Candidate("event-namespace", "campaign", "Improving the visibility of scientists on Wikidata",
+                          BASE, "event", text="Participants will learn to edit Wikidata items during this local workshop.")
+        event.fields.update(verified=True, online=True, ma_eligibility="Unconfirmed", start="2027-01-02")
+        verdict = score(event, NOW)
+        self.assertFalse(verdict.accepted)
+        self.assertIn("technical_programme_not_demonstrated", verdict.reasons)
+
     def test_generic_event_and_returned_old_story_reject(self):
         generic = Candidate("calendar", "generic", "Local photo walk", BASE, "event", text="A photo walk for residents.")
         generic.fields.update(verified=True, start="2027-01-04")

@@ -32,6 +32,11 @@ INFO_ONLY = re.compile(r"fundrais|donat\w* to|publishing pause|community meetup|
 PUBLIC_CHANGE = re.compile(r"rest api|action api|toolforge|cloud vps|wdqs|query service|mediawiki|"
                            r"quickstatements|wikidata|wikifunctions|openrefine|visualeditor|gadget|parsoid|"
                            r"wikibase|authentication|uploadwizard|structured data on commons", re.I)
+TECHNICAL_PROGRAMME = re.compile(
+    r"hackathon|programming|software development|developer (?:training|workshop|conference)|"
+    r"query language|sparql|wikibase|toolforge|openrefine|quickstatements|mediawiki|wikifunctions|"
+    r"rest api|action api|structured data (?:tool|workflow|import|upload)|script(?:ing| development)|"
+    r"technique|programmation|développement logiciel|هاكاثون|برمج|استعلام|أدوات تقنية", re.I)
 DAYS = {"tech-news": 8, "api-changelog": 7, "cloud-announce": 7}
 EVENT_CATEGORIES = {"event", "opportunity"}
 
@@ -125,6 +130,8 @@ def score(item, now, known_event=False):
             blockers.append("moroccan_participation_excluded")
         if not fields.get("verified"):
             blockers.append("official_event_page_not_verified")
+        if not TECHNICAL_PROGRAMME.search(text) and not (known_event and status in {"Cancelled", "Postponed"}):
+            blockers.append("technical_programme_not_demonstrated")
         if not known_event and status in {"Cancelled", "Postponed"}:
             blockers.append("no_previously_published_event_to_correct")
         application = instant(fields.get("application_deadline"), TZ, end=True)

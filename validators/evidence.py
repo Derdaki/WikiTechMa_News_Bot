@@ -21,7 +21,7 @@ ARTICLE_ROOT = ".mw-parser-output, .entry-content, article, main, .email-body, #
 SIGNALS = {
     "registration_deadline": r"registration (?:deadline|closes|ends)|deadline to register|fin des inscriptions|date limite d.inscription|آخر موعد للتسجيل|الموعد النهائي للتسجيل",
     "application_deadline": r"(?:application|submission) deadline|applications? clos(?:e|es)|apply (?:by|before)|date limite de candidature|fin des candidatures|آخر أجل للتقديم|آخر موعد للتقديم",
-    "scholarship_deadline": r"scholarship (?:application )?deadline|scholarship applications? clos(?:e|es)|date limite[^:]*bourses?|آخر موعد.{0,20}المنح",
+    "scholarship_deadline": r"scholarship (?:application )?deadline|scholarship applications? (?:clos(?:e|es)|are accepted until)|date limite[^:]*bourses?|آخر موعد.{0,20}المنح",
     "registration_open": r"registration (?:opens|opening)|ouverture des inscriptions|فتح التسجيل",
     "start": r"event (?:dates?|starts?|start date)|workshop (?:takes place|dates?)|^dates?(?: de l.événement)?\s*:|date de début|تاريخ (?:الفعالية|البداية)",
     "end": r"event (?:ends?|end date)|^end date|date de fin|تاريخ النهاية",
@@ -306,7 +306,10 @@ def extract_fields(html, url, role=None):
         for key, labels in FIELD_LABELS.items():
             match = re.match(rf"^(?:{labels})\s*[:–—]\s*(.+)$", line, re.I)
             if match:
-                fields.setdefault(key, match.group(1).strip())
+                value = match.group(1).strip()
+                is_navigation = re.search(r"^(?:a voluntary and editable list|photos and maps|information on|details about)", value, re.I)
+                if not is_navigation:
+                    fields.setdefault(key, value)
         if re.search(r"\b(?:open to|country restrictions|all nationalities|eligible countries|moroccans are eligible)\b|ouvert à|جميع البلدان", line, re.I):
             fields.setdefault("eligibility", line)
     for anchor in soup.select("a[href]"):
@@ -365,7 +368,7 @@ def verify_event(http, item):
             if link != "registration_url" or "special:registerforevent" not in target.lower():
                 item.fields.pop(role, None)
             continue
-        for key in (role, "registration_open", "registration_note", "fees", "funding", "scholarship",
+        for key in (role, "scholarship_deadline", "registration_open", "registration_note", "fees", "funding", "scholarship",
                     "registration_closed", "scholarship_closed", "application_closed"):
             if details.get(key):
                 item.fields[key] = details[key]
@@ -381,11 +384,23 @@ def verify_event(http, item):
     item.fields["verified"] = True
     # Choose passages by purpose, audience, and practical activity evidence.
     passages = [clean(tag.get_text(" ", strip=True)) for tag in root.find_all(["p", "li", "dd"], limit=100)]
-    ranked = sorted((p for p in passages if 45 <= len(p) <= 440),
-                    key=lambda p: len(re.findall(r"\b(?:participants?|workshop|training|learn|develop|tools?|programme|program|contribute|will|session|atelier|formation)\b", p, re.I)),
-                    reverse=True)
+    def programme_evidence(passage):
+        activity = re.findall(r"\b(?:participants?|workshop|training|learn|develop\w*|tools?|"
+                              r"programme|program|contribute|session|atelier|formation)\b", passage, re.I)
+        technical = re.findall(r"mediawiki|toolforge|wikidata|wikifunctions|software|\bapi\b|"
+                               r"technical community|openrefine|query|script|wikibase", passage, re.I)
+        return len(set(activity)) + 2 * len(set(technical))
+
+    ranked = sorted((p for p in passages if 45 <= len(p) <= 540), key=programme_evidence, reverse=True)
     if ranked:
         item.text = "\n".join(dict.fromkeys(ranked[:4]))
+        if programme_evidence(ranked[0]) >= 3:
+            item.fields.setdefault("purpose", ranked[0])
+        audience = next((p for p in ranked if re.search(
+            r"\b(?:developers|contributors|maintainers|editors)\b.{0,85}\b(?:will work|are invited|can participate|can apply)\b",
+            p, re.I)), "")
+        if audience:
+            item.fields.setdefault("audience", audience)
     if item.category == "opportunity" and item.fields.get("application_deadline") and not item.fields.get("application_url"):
         if item.fields.get("registration_url"):
             item.fields["application_url"] = item.fields["registration_url"]
