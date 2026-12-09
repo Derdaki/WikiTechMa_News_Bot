@@ -1,0 +1,6 @@
+
+- name: wikitechma-v10
+  image: python3.13
+  command: "./WikiTechMa_News_Bot/deploy/toolforge/run.sh"
+  schedule: "*/10 * * * *"
+  emails: onfailure

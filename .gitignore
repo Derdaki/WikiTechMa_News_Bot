@@ -1,0 +1,9 @@
+
+.venv/
+.bot-state/
+__pycache__/
+*.py[cod]
+.env
+*.lock
+*.tmp
+wiki-tech-ma-report.json
