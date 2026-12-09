@@ -50,7 +50,10 @@ def active_deadlines(events, now):
             when = instant(raw, TZ, end=True)
             if not when or not url or when <= now:
                 continue
-            eligibility = fields.get("scholarship_eligibility", "Unconfirmed") if deadline_key == "scholarship_deadline" else fields.get("ma_eligibility")
+            eligibility = (fields.get("scholarship_eligibility") if deadline_key == "scholarship_deadline"
+                           else fields.get("ma_eligibility"))
+            if eligibility != "Confirmed":
+                continue
             yield {"event_key": identity, "title": item["title"], "deadline": raw, "kind": deadline_key,
                    "deadline_label": label, "url": url, "ma_eligibility": eligibility,
                    "funding": fields.get("funding") or fields.get("scholarship")}

@@ -137,6 +137,9 @@ def tech_news(http, now):
                     bullets.append(line)
     if not bullets:
         raise SourceError("tech_news_schema", "No editorial Tech News sections found")
+    actionable = re.compile(r"edit checks|templates|(?:api|bot|script)\b|labels?|password|search|deployment|deprecat", re.I)
+    cosmetic = re.compile(r"updating the colors|styling|visual appearance|colour scheme", re.I)
+    bullets = sorted(bullets, key=lambda line: (bool(cosmetic.search(line)), not bool(actionable.search(line))))
     return [Candidate("tech-news", title, f"Tech News: {year}-{week:02d}", wiki_url(META, title),
                       published=when.isoformat(), text="\n".join(bullets[:7]), project="Wikimedia",
                       language="en", fields={"rolling": True, "entries": bullets[:5],
@@ -303,6 +306,37 @@ def openrefine(http, now):
     return items
 
 
+def enrich_operator_announcement(item):
+    text = clean(item.text)
+    fields = item.fields
+    if item.source == "cloud-announce" and re.search(r"push.to.deploy", item.title, re.I):
+        if re.search(r"out of beta|promot\w+ it from the\s+beta status", text, re.I):
+            fields.update(purpose="Toolforge has moved Push-to-Deploy out of beta and considers its current features and APIs stable.",
+                          audience="Maintainers who build or deploy tools and jobs on Toolforge.",
+                          why="Maintainers can use a Git push to build and deploy a tool with its configuration tracked in source control.",
+                          action="See the deployment guide for setup. Existing users can continue using their current configuration.",
+                          docs=WIKITECH + "/wiki/Help:Toolforge/Deploy_your_tool")
+    elif item.source == "wikidata" and re.search(r"Wikidata Query Service v2", item.title, re.I):
+        migration = "https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/WDQS_backend_update/Migrate"
+        dated = re.search(r"The old service will start to degrade on ([^.]+) and will be switched off on ([^.]+)\.", text, re.I)
+        if migration in text and dated:
+            fields.update(purpose=f"Some example queries still fail on WDQS v2. WDQS v1 will begin to degrade on {dated[1]} and is scheduled to shut down on {dated[2]}.",
+                          audience="Wikidata contributors who run SPARQL queries and maintain queries, tools, or bots.",
+                          why="A query that runs on the new backend can still return different results.",
+                          action="Test queries on WDQS v2, compare the results, and migrate dependent tools and bots using the guide.",
+                          docs=migration)
+    elif item.source == "mediawiki-announce" and re.search(r"security pre.release", item.title, re.I):
+        if re.search(r"issuing a security and maintenance release", text, re.I):
+            branches = re.findall(r"\b(\d+\.\d+)\.\d+\b", item.title)
+            if branches:
+                fields["affected"] = "MediaWiki " + ", ".join(f"{branch}.x" for branch in branches)
+            fields["action"] = "Plan to upgrade your supported branch when its maintenance release is published."
+            dates = re.search(r"aiming for \w+, ([A-Za-z]+ \d+)(?:st|nd|rd|th), at latest by \w+, ([A-Za-z]+ \d+)(?:st|nd|rd|th)", text, re.I)
+            if dates:
+                fields["release_window"] = f"Target {dates[1]} (fallback {dates[2]})"
+            fields["docs"] = MEDIAWIKI + "/wiki/Version_lifecycle"
+
+
 def enrich_article(http, item):
     body = http.get(item.url, ttl=1800, permitted=trusted)
     fields, soup, root = extract_fields(body, item.url)
@@ -312,7 +346,11 @@ def enrich_article(http, item):
     if declared != "en" and urlsplit(item.url).hostname != "lists.wikimedia.org":
         item.language = item.language or declared
     parts = [clean(p.get_text(" ", strip=True)) for p in root.find_all(["p", "li", "pre"], limit=100)]
-    if urlsplit(item.url).hostname != "lists.wikimedia.org":
+    mailing = soup.select_one(".email-body") if urlsplit(item.url).hostname == "lists.wikimedia.org" else None
+    if mailing:
+        item.text = re.split(r"(?m)^--\s*$", mailing.get_text(" ", strip=True), maxsplit=1)[0][:8000]
+        enrich_operator_announcement(item)
+    elif urlsplit(item.url).hostname != "lists.wikimedia.org":
         attributable = [part for part in parts if 45 <= len(part) <= 800]
         if attributable:
             item.text = "\n".join(attributable)[:8000]

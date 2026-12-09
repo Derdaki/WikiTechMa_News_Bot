@@ -17,7 +17,6 @@ PROBES = {
     "Wikipedia": "https://en.wikipedia.org/wiki/Main_Page",
     "MediaWiki Action API": "https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json",
     "Wikidata": "https://www.wikidata.org/wiki/Wikidata:Main_Page",
-    "WDQS": "https://query.wikidata.org/",
     "Wikimedia Commons": "https://commons.wikimedia.org/wiki/Main_Page",
     "Toolforge": "https://toolforge.org/",
     "Cloud VPS": "https://openstack-browser.toolforge.org/",
@@ -27,7 +26,6 @@ PROBES = {
     "Incubator": "https://incubator.wikimedia.org/wiki/Incubator:Main_Page",
     "Wikimedia login": "https://login.wikimedia.org/wiki/Special:CentralLogin",
 }
-PHAB_BOARD = "https://phabricator.wikimedia.org/tag/wikimedia-production-error/"
 TERMINAL = {"resolved", "postmortem", "completed"}
 IMPORTANT = {"critical", "major"}
 

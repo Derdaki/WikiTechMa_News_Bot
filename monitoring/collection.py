@@ -4,15 +4,15 @@ from urllib.parse import urlsplit
 from collectors import events, news
 from collectors.http import SourceError
 from models import Candidate, canonical_url
-from monitoring import incidents
+from monitoring import incidents, phabricator, wdqs
 from validators.evidence import trusted
 
 
 SOURCE_MODES = {
-    "incidents": ("status", "maintenance", "mediawiki-announce", "cloud-announce", "wikitech-incidents"),
+    "incidents": ("status", "maintenance", "mediawiki-announce", "cloud-announce", "wikitech-incidents", "phabricator"),
     "news": ("tech-news", "diff", "foundation", "mediawiki-announce", "cloud-announce", "wikidata",
              "morocco", "abstract-wikipedia", "wikifunctions", "commons", "incubator", "wdqs", "toolforge", "api-changelog",
-             "quickstatements", "openrefine", "phabricator"),
+             "quickstatements", "openrefine"),
     "events": ("event-center", "calendar-ical", "event-namespace", "hackathon", "technical-events",
                "wikitechma", "morocco", "diff"),
 }
@@ -43,9 +43,12 @@ def run_source(source, http, now, data):
                 items.append(item)
         detail["official_reports_found"] = len(urls)
     elif source == "phabricator":
-        # Task-board activity is diagnostic. Relevant task details enter through corroborating official announcements.
-        http.get(incidents.PHAB_BOARD, ttl=1200, permitted=trusted)
-        detail["role"] = "official announcement references and operator corroboration"
+        previous = data["source_health"].get(source, {}).get("public_incidents", {})
+        observed, errors = phabricator.inspect(http, now, previous)
+        detail.update(public_incidents=observed, task_read_errors=errors,
+                      role="administrator evidence from significant Wikimedia-Incident records")
+        if errors:
+            detail["status"] = "degraded"
         items = []
     else:
         fn = {"tech-news": news.tech_news, "toolforge": news.toolforge, "api-changelog": news.api_changelog,
@@ -69,11 +72,17 @@ def collect(modes, http, now, data):
         except SourceError as exc:
             row.update(status="degraded", error=exc.code, detail=str(exc),
                        consecutive_failures=previous.get("consecutive_failures", 0) + 1)
+            if source == "phabricator":
+                row["public_incidents"] = previous.get("public_incidents", {})
         except Exception as exc:
             row.update(status="degraded", error=type(exc).__name__,
                        consecutive_failures=previous.get("consecutive_failures", 0) + 1)
         else:
-            row.update(last_success=now.isoformat(), discovered=len(items), **detail)
+            row.update(discovered=len(items), **detail)
+            if row["status"] == "healthy":
+                row["last_success"] = now.isoformat()
+            else:
+                row["consecutive_failures"] = previous.get("consecutive_failures", 0) + 1
             if "news" not in modes and source in news.FEEDS:
                 items = [item for item in items if item.category in critical_categories
                          or ("events" in modes and item.category in {"event", "opportunity"})]
@@ -81,6 +90,7 @@ def collect(modes, http, now, data):
         row["http_errors"] = http.errors[before:]
         data["source_health"][source] = rows[source] = row
     if "incidents" in modes:
+        wdqs.poll(http, now, data["observations"], incidents.observe)
         for source, url in incidents.PROBES.items():
             incidents.observe(http, source, url, now, data["observations"])
     return rows, candidates

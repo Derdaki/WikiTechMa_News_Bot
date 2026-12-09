@@ -76,6 +76,7 @@ jobs:
           DRY_RUN: "false"
           GIT_CHECKPOINT: "true"
           STATE_FILE: ".bot-state/seen.json"
+          REPORT_FILE: ".bot-state/latest-collection-report.json"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}

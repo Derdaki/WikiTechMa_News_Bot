@@ -161,13 +161,19 @@ def render(item, now):
         m.field("⏳ Registration deadline", dt_label(f.get("registration_deadline")))
         m.field("💰 Participation fees", f.get("fees"))
         m.field("🎓 Scholarships", f.get("scholarship"))
-        m.field("⏳ Scholarship deadline", dt_label(f.get("scholarship_deadline")))
+        if not f.get("scholarship_closed"):
+            m.field("⏳ Scholarship deadline", dt_label(f.get("scholarship_deadline")))
         m.field("🇲🇦 Moroccan eligibility", f.get("ma_eligibility") or "Unconfirmed")
         m.field("💻 Format", f.get("format"))
         m.field("🗣️ Language", f.get("language"))
         m.section("About the event", summary, 500)
-        m.section("Who should participate?", f.get("requirements") or audience or UNKNOWN)
+        audience_text = f.get("requirements") or audience
+        if not audience_text or audience_text in summary or summary in audience_text:
+            audience_text = f.get("audience") if f.get("audience") != summary else ""
+        m.section("Who should participate?", audience_text or UNKNOWN)
         relevance = why or (f.get("eligibility") if f.get("ma_eligibility") == "Confirmed" else "")
+        if f.get("verified_remote_work"):
+            m.section("Remote contribution", "The organizer invites remote contributors to work on public tasks and use the event channels. The in-person programme is separate.")
         if not relevance:
             programmes = (
                 (r"mediawiki", "The programme covers MediaWiki development or how its tools work. That knowledge is applicable to maintaining Wikimedia sites and tools used by Moroccan contributors."),
@@ -182,6 +188,8 @@ def render(item, now):
         m.section("Why it matters to Moroccan contributors", relevance)
         m.link("Official event page", item.url)
         if f.get("event_status") not in {"Cancelled", "Postponed"}:
+            if f.get("verified_remote_work"):
+                m.link("Remote contribution workboard", f.get("remote_workboard"))
             if not f.get("registration_closed"):
                 m.link("Registration", f.get("registration_url"))
             if not f.get("scholarship_closed"):
@@ -208,6 +216,7 @@ def render(item, now):
         versions = ", ".join(dict.fromkeys(re.findall(r"\b\d+\.\d+(?:\.\d+)*\b", title)))
         m.field("🖥️ Affected software", f.get("affected") or clean(f"{item.project} {versions}"))
         m.field("📅 Published", dt_label(item.published))
+        m.field("🗓️ Planned release window", f.get("release_window"), optional=True)
         risk = f.get("risk", "")
         remediation = f.get("action") or action
         if risk and SENSITIVE_SECURITY.search(risk):
@@ -222,6 +231,8 @@ def render(item, now):
         m.section("Risk", risk or fallback)
         m.section("Recommended action", remediation or default_action)
         m.link("Security announcement", item.url)
+        if f.get("docs"):
+            m.link("Supported versions", f["docs"])
         return m.finish("Security")
     if kind == "tool":
         m = Message("🧰 NEW WIKIMEDIA TOOL", title)

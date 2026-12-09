@@ -45,6 +45,21 @@ def event_like(item):
     return item.category in EVENT_CATEGORIES or bool(item.fields.get("event_discovery"))
 
 
+def verified_event_access(item):
+    fields = item.fields
+    attendance = fields.get("ma_eligibility")
+    if attendance == "Excluded":
+        return 0
+    if attendance == "Confirmed":
+        return 20
+    if item.category == "opportunity" or fields.get("remote_eligibility") == "Excluded":
+        return 0
+    if fields.get("verified_remote_work") is True or (
+            fields.get("online") and fields.get("remote_eligibility") == "Confirmed"):
+        return 16
+    return 0
+
+
 @dataclass(frozen=True)
 class Decision:
     breakdown: dict
@@ -122,9 +137,13 @@ def score(item, now, known_event=False):
     if event:
         eligibility = fields.get("ma_eligibility", "Unconfirmed")
         online = fields.get("online", False)
-        funding = bool(fields.get("funding") or fields.get("scholarship"))
-        access = 20 if eligibility == "Confirmed" else 13 if online and eligibility != "Excluded" else 8 if funding else 4
+        access = verified_event_access(item)
         priority["accessibility"] = access
+        correction = known_event and status in {"Cancelled", "Postponed"}
+        if not (access or correction):
+            blockers.append("no_verified_moroccan_participation_path")
+        if access == 16:
+            reasons.append("verified_public_remote_contribution")
         reasons.append(f"moroccan_eligibility_{eligibility.casefold()}")
         if eligibility == "Excluded" and not (known_event and status in {"Cancelled", "Postponed"}):
             blockers.append("moroccan_participation_excluded")

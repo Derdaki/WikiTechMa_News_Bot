@@ -43,11 +43,16 @@ def migrate(original):
     return data
 
 
-def read_state(path):
+def read_state(path, *, require_existing=False):
     if not Path(path).exists():
+        if require_existing:
+            raise ValueError("Production state is missing. Seed it with the latest V9 history.")
         return migrate({})
     with Path(path).open(encoding="utf-8-sig") as handle:
-        return migrate(json.load(handle))
+        original = json.load(handle)
+    if require_existing and not original:
+        raise ValueError("Production state is empty. Restore the latest authoritative history.")
+    return migrate(original)
 
 
 def atomic_json(path, data):
@@ -93,15 +98,18 @@ class Store:
         if self.git:
             self.git_save()
 
-    def git_save(self):
+    def git_save(self, path=None):
         # A failed checkpoint propagates; callers must never submit after one.
-        options = {"cwd": self.path.parent, "stdout": subprocess.DEVNULL,
+        path = Path(path or self.path).resolve()
+        if path.parent != self.path.resolve().parent:
+            raise ValueError("Git checkpoints must stay within the private runtime repository")
+        options = {"cwd": path.parent, "stdout": subprocess.DEVNULL,
                    "stderr": subprocess.DEVNULL, "timeout": 45}
-        subprocess.run(["git", "add", "--", self.path.name], check=True, **options)
-        check = subprocess.run(["git", "diff", "--staged", "--quiet", "--", self.path.name], **options)
+        subprocess.run(["git", "add", "--", path.name], check=True, **options)
+        check = subprocess.run(["git", "diff", "--staged", "--quiet", "--", path.name], **options)
         if check.returncode == 1:
             subprocess.run(["git", "commit", "-m", "Checkpoint WikiTechMa V10 state",
-                            "--", self.path.name], check=True, **options)
+                            "--", path.name], check=True, **options)
         elif check.returncode != 0:
             raise RuntimeError("Unable to inspect the state checkpoint")
         subprocess.run(["git", "push", "origin", "HEAD"], check=True, **options)
@@ -110,7 +118,8 @@ class Store:
 def event_version(item):
     keys = ("start", "end", "registration_open", "registration_deadline", "scholarship_deadline",
             "application_deadline", "event_status", "ma_eligibility", "application_closed",
-            "registration_closed", "scholarship_closed")
+            "registration_closed", "scholarship_closed", "scholarship_eligibility",
+            "remote_eligibility", "verified_remote_work", "remote_workboard")
     return digest("|".join(str(item.fields.get(key, "")) for key in keys))
 
 
@@ -176,7 +185,8 @@ def legacy_duplicate(item, data):
     if isinstance(stories, dict):
         stories = stories.values()
     return bool(target and any(canonical_url(old.get("url", ""), fragment=True) == target
-                               for old in stories if isinstance(old, dict)))
+                               for old in [*stories, *data["history"]]
+                               if isinstance(old, dict) and not old.get("key")))
 
 
 def duplicate(item, key, data, now):

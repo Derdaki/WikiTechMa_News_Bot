@@ -13,7 +13,7 @@ from models import UTC, canonical_url, clean, date_value
 OFFICIAL_HOSTS = {
     "wikimedia.org", "wikimediafoundation.org", "mediawiki.org", "wikidata.org", "wikifunctions.org",
     "wikipedia.org", "wikisource.org", "wikimediastatus.net", "toolforge.org", "openrefine.org",
-    "wmnobrasil.org", "wikimedia.statuspage.io", "stspg.co", "wikimedia.eventyay.com",
+    "wmnobrasil.org", "wikimedia.statuspage.io", "stspg.co", "stspg.io", "wikimedia.eventyay.com",
 }
 REPOSITORIES = ("/openrefine/openrefine", "/wikimediabrasil/quickstatements3",
                 "/wikimovimentobrasil/quickstatements3")
@@ -37,7 +37,8 @@ FIELD_LABELS = {
     "funding": r"funding|financement|التمويل",
     "scholarship": r"scholarships?|bourses?|المنح",
     "requirements": r"eligibility(?: criteria)?|requirements?|who (?:can|should) (?:apply|participate)|admissibilité|conditions|الأهلية|الشروط",
-    "eligibility": r"(?:moroccan |geographic )?eligibility|eligible (?:countries|participants)|admissibilité|الأهلية",
+    "eligibility": r"(?:moroccan |geographic )?eligibility|eligible (?:countries|participants)|"
+                   r"(?:remote|online) (?:eligibility|participants|participation)|admissibilité|الأهلية",
     "audience": r"target audience|participants?|public cible|الفئة المستهدفة",
     "benefits": r"benefits?|avantages?|الفوائد",
     "action": r"recommended action|action required|preparation|mitigation|workaround|remediation|how to participate|next steps",
@@ -137,11 +138,16 @@ def eligibility(evidence):
     text = clean(evidence)
     if not text:
         return "Unconfirmed"
+    if re.search(r"\b(?:subject to confirmation|eligibility (?:is )?unconfirmed|may be eligible|might be eligible)\b", text, re.I):
+        return "Unconfirmed"
     if re.search(r"(?:morocc(?:o|an)|maroc|المغرب).{0,32}(?:ineligible|excluded|cannot|not eligible|غير مؤهل)|(?:excludes?|except|excluding|sauf|باستثناء)\s+(?:morocc|maroc|المغرب)", text, re.I):
         return "Excluded"
     if re.search(r"\b(?:only|exclusively|uniquement|exclusivement)\b|فقط", text, re.I):
-        if not re.search(r"morocc|maroc|المغرب", text, re.I):
-            return "Excluded" if re.search(r"(?:residen|citizen|national|based in|countries|pays|مقيم)", text, re.I) else "Unconfirmed"
+        if re.search(r"\b(?:morocc(?:o|an)|maroc)\b|المغرب", text, re.I):
+            if re.search(r"\b(?:residents? of Morocco|Moroccan (?:citizens|residents|contributors))\b", text, re.I):
+                return "Confirmed"
+            return "Unconfirmed"
+        return "Excluded" if re.search(r"(?:residen|citizen|national|based in|countries|pays|مقيم)", text, re.I) else "Unconfirmed"
     if re.search(r"\b(?:open to (?:all countries|everyone|anyone|all Wikimedia contributors)|"
                  r"all nationalities|any country|worldwide eligibility|no geographic(?:al)? restrictions|"
                  r"ouvert à (?:tous les pays|tout le monde)|جميع الجنسيات|جميع البلدان)\b", text, re.I):
@@ -151,6 +157,34 @@ def eligibility(evidence):
                  r"(?:moroccans|moroccan citizens|المغاربة)\s+(?:are eligible|can apply|sont admissibles|مؤهلون))", text, re.I):
         return "Confirmed" if not re.search(r"\b(?:may be|might|pending|subject to confirmation|unconfirmed|unclear)\b", text, re.I) else "Unconfirmed"
     return "Unconfirmed"
+
+
+FUNDING_CONTEXT = re.compile(r"\b(?:scholarships?|funding|grants?|sponsorship|bourses?|financement)\b|منح|تمويل", re.I)
+ACCESS_LANGUAGE = re.compile(r"\b(?:open to|country restrictions|all nationalities|eligible countries|moroccans are eligible)\b|ouvert à|جميع البلدان", re.I)
+REMOTE_WELCOME = re.compile(r"\b(?:remote|online) (?:attendees|participants|contributors) (?:are welcome to|can|may) (?:join|work|contribute|participate)\b", re.I)
+
+
+def remote_workboard(root, url):
+    # An explicit invitation plus an official task board is actionable even when
+    # in-person attendance and full remote attendance are separate questions.
+    for node in root.select("h2,h3,h4"):
+        if clean(node.get_text(" ", strip=True)).casefold() not in {"online participation", "remote participation"}:
+            continue
+        heading = node.parent if "mw-heading" in node.parent.get("class", []) else node
+        content = []
+        for sibling in heading.find_next_siblings(limit=10):
+            if sibling.name in {"h2", "h3", "h4"} or "mw-heading" in sibling.get("class", []):
+                break
+            content.append(sibling)
+        if not REMOTE_WELCOME.search(" ".join(clean(tag.get_text(" ", strip=True)) for tag in content)):
+            continue
+        for tag in content:
+            for anchor in tag.select("a[href]"):
+                link = official_url(url, anchor["href"])
+                if (urlsplit(link).hostname == "phabricator.wikimedia.org"
+                        and re.search(r"work[- ]?board|tasks?", anchor.get_text(" ", strip=True), re.I)):
+                    return link
+    return ""
 
 
 def extract_fields(html, url, role=None):
@@ -303,15 +337,26 @@ def extract_fields(html, url, role=None):
             dates = explicit_dates(line)
             if dates:
                 fields.setdefault(role, dates[0])
+        funding_scope = role == "scholarship_deadline" or bool(FUNDING_CONTEXT.search(line))
+        remote_scope = bool(re.search(r"\b(?:online|remote) (?:participation|attendees|participants|eligibility|registration)\b", line, re.I))
+        eligibility_key = ("scholarship_eligibility_evidence" if funding_scope
+                           else "remote_eligibility_evidence" if remote_scope else "eligibility")
         for key, labels in FIELD_LABELS.items():
             match = re.match(rf"^(?:{labels})\s*[:–—]\s*(.+)$", line, re.I)
             if match:
                 value = match.group(1).strip()
                 is_navigation = re.search(r"^(?:a voluntary and editable list|photos and maps|information on|details about)", value, re.I)
                 if not is_navigation:
-                    fields.setdefault(key, value)
-        if re.search(r"\b(?:open to|country restrictions|all nationalities|eligible countries|moroccans are eligible)\b|ouvert à|جميع البلدان", line, re.I):
-            fields.setdefault("eligibility", line)
+                    if key in {"eligibility", "requirements"} and (funding_scope or remote_scope):
+                        fields.setdefault(eligibility_key, value)
+                    else:
+                        fields.setdefault(key, value)
+        if ACCESS_LANGUAGE.search(line):
+            prior = fields.get(eligibility_key, "")
+            if not prior or eligibility(line) == "Excluded":
+                fields[eligibility_key] = line
+        if re.search(r"^the target audience of .{1,100} is experienced developers\b", line, re.I):
+            fields.setdefault("audience", "Experienced contributors who know the Wikimedia technical environment")
     for anchor in soup.select("a[href]"):
         label = clean(anchor.get_text(" ", strip=True))
         target = official_url(url, anchor["href"])
@@ -339,6 +384,9 @@ def extract_fields(html, url, role=None):
         fields["online"] = True
     if fields.get("format", "").casefold() == "hybrid":
         fields["online"] = True
+    remote = remote_workboard(root, url)
+    if remote:
+        fields["remote_workboard"] = remote
     return fields, soup, root
 
 
@@ -368,18 +416,32 @@ def verify_event(http, item):
             if link != "registration_url" or "special:registerforevent" not in target.lower():
                 item.fields.pop(role, None)
             continue
-        for key in (role, "scholarship_deadline", "registration_open", "registration_note", "fees", "funding", "scholarship",
-                    "registration_closed", "scholarship_closed", "application_closed"):
+        for key in (role, "scholarship_deadline", "registration_open", "registration_note", "fees",
+                    "funding", "scholarship", "registration_closed", "scholarship_closed", "application_closed",
+                    "scholarship_eligibility_evidence", "remote_eligibility_evidence", "remote_workboard"):
+            if role == "scholarship_deadline" and key in {"remote_eligibility_evidence", "remote_workboard"}:
+                continue
             if details.get(key):
                 item.fields[key] = details[key]
-        if details.get("eligibility"):
-            if role == "scholarship_deadline":
-                item.fields["scholarship_eligibility"] = eligibility(details["eligibility"])
-            else:
+        if role != "scholarship_deadline":
+            for key in ("requirements", "audience"):
+                if details.get(key):
+                    item.fields[key] = details[key]
+            # An explicit restriction anywhere on an official participation page
+            # takes precedence over general promotional language.
+            if details.get("eligibility") and eligibility(item.fields.get("eligibility")) != "Excluded":
                 item.fields["eligibility"] = details["eligibility"]
-        if details.get("requirements") and role != "scholarship_deadline":
-            item.fields["requirements"] = details["requirements"]
     item.fields["ma_eligibility"] = eligibility(item.fields.get("eligibility") or item.fields.get("requirements"))
+    item.fields["scholarship_eligibility"] = eligibility(item.fields.get("scholarship_eligibility_evidence"))
+    item.fields["remote_eligibility"] = eligibility(item.fields.get("remote_eligibility_evidence"))
+    remote = item.fields.get("remote_workboard")
+    if remote and item.fields["remote_eligibility"] != "Excluded" and item.category != "opportunity":
+        try:
+            http.get(remote, ttl=3600, permitted=trusted)
+        except SourceError as exc:
+            evidence.append(f"remote_workboard: {exc.code}")
+        else:
+            item.fields["verified_remote_work"] = True
     item.fields["verification_warnings"] = evidence
     item.fields["verified"] = True
     # Choose passages by purpose, audience, and practical activity evidence.
@@ -396,7 +458,7 @@ def verify_event(http, item):
         item.text = "\n".join(dict.fromkeys(ranked[:4]))
         if programme_evidence(ranked[0]) >= 3:
             item.fields.setdefault("purpose", ranked[0])
-        audience = next((p for p in ranked if re.search(
+        audience = next((p for p in ranked if p != item.fields.get("purpose") and re.search(
             r"\b(?:developers|contributors|maintainers|editors)\b.{0,85}\b(?:will work|are invited|can participate|can apply)\b",
             p, re.I)), "")
         if audience:

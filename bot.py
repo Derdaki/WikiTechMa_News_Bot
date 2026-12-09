@@ -9,7 +9,7 @@ from pathlib import Path
 
 from filelock import Timeout as LockBusy
 
-from classifiers.relevance import event_like, score
+from classifiers.relevance import event_like, score, verified_event_access
 from collectors.events import EVENT_TERMS
 from collectors.http import Http, SourceError
 from collectors.news import enrich_article
@@ -145,7 +145,7 @@ def verify_candidates(candidates, http, data, config, now):
                     item.fields["event_status"] = "Rescheduled"
 
         preliminary = score(item, now, known)
-        if (not is_event and item.source in {"diff", "foundation", "mediawiki-announce", "morocco", "cloud-announce"}
+        if (not is_event and item.source in {"diff", "foundation", "mediawiki-announce", "morocco", "cloud-announce", "wikidata"}
                 and (preliminary.accepted or item.category in {"tool", "security"}) and article_reads < 11):
             article_reads += 1
             try:
@@ -231,13 +231,18 @@ def expire_queue(data, now):
             event = data["events"].get(fields.get("event_key"), {})
             current = event.get("item", {}).get("fields", {})
             when = instant(fields.get("deadline"), TZ, end=True)
+            kind = fields.get("kind")
+            eligibility = current.get("scholarship_eligibility" if kind == "scholarship_deadline"
+                                      else "ma_eligibility")
             stale = (not when or when <= now or age > timedelta(days=1)
-                     or current.get(fields.get("kind")) != fields.get("deadline")
+                     or current.get(kind) != fields.get("deadline")
+                     or eligibility != "Confirmed"
                      or not event.get("eligible_for_reminders"))
         elif event_like(item):
             ending = fields.get("end") or fields.get("start") or fields.get("application_deadline")
             deadline = instant(ending, TZ, end=True)
-            stale = bool(deadline and deadline < now and fields.get("event_status") not in {"Cancelled", "Postponed"})
+            correction = fields.get("event_status") in {"Cancelled", "Postponed"}
+            stale = not correction and (not verified_event_access(item) or bool(deadline and deadline < now))
         elif item.category == "maintenance":
             deadline = instant(fields.get("end"), TZ)
             stale = bool(deadline and deadline < now and fields.get("status") != "completed")
@@ -276,7 +281,10 @@ def admin_alert(data, report, sender, store, now):
     network = sorted(name for name, observation in data["observations"].items()
                      if observation.get("consecutive_failures", 0) >= 2)
     queue = report["queue"]
-    state = {"degraded": degraded, "network": network, "uncertain": queue.get("uncertain", 0),
+    phab = data["source_health"].get("phabricator", {}).get("public_incidents", {})
+    phab_states = {task: row["status"] for task, row in phab.items()}
+    state = {"degraded": degraded, "network": network, "phabricator": phab_states,
+             "uncertain": queue.get("uncertain", 0),
              "delivery": sorted({row["code"] for row in report["delivery_errors"]})}
     if not any(state.values()):
         if data["admin"].get("signature"):
@@ -293,6 +301,11 @@ def admin_alert(data, report, sender, store, now):
         text += "\nDegraded collection: " + ", ".join(degraded)
     if network:
         text += "\nRepeated single-runner connectivity errors: " + ", ".join(network)
+    if phab_states:
+        text += "\nPublic production incident records:"
+        for task, status in phab_states.items():
+            row = phab[task]
+            text += f"\n{task} {row['severity']} {status.replace('_', ' ')}: {row['url']}"
     if state["uncertain"]:
         text += f'\nUncertain Telegram deliveries: {state["uncertain"]}'
     if state["delivery"]:
@@ -306,7 +319,7 @@ def admin_alert(data, report, sender, store, now):
 def run(config, mode="auto", clock=utc_now, http_factory=Http):
     store = Store(config)
     with store.lock():
-        data = read_state(config.state_path)
+        data = read_state(config.state_path, require_existing=not config.dry_run)
         now = clock()
         recovered = recover(data)
         seed_daily_history(data, now)
@@ -374,7 +387,11 @@ def run(config, mode="auto", clock=utc_now, http_factory=Http):
         if config.report_path:
             if config.report_path.resolve() == config.state_path.resolve():
                 raise ValueError("Report path conflicts with production state")
+            if config.git_checkpoint and config.report_path.resolve().parent != config.state_path.resolve().parent:
+                raise ValueError("Production report must stay in the private runtime repository")
             atomic_json(config.report_path, report)
+            if config.git_checkpoint:
+                store.git_save(config.report_path)
         return report
 
 
@@ -383,7 +400,7 @@ def reconcile(config, key, outcome, telegram_id):
         raise ValueError("Reconciliation requires DRY_RUN=false")
     store = Store(config)
     with store.lock():
-        data = read_state(config.state_path)
+        data = read_state(config.state_path, require_existing=True)
         row = data["queue"].get(key)
         if not row or row["state"] not in {"uncertain", "sending"}:
             raise ValueError("Queue entry is not awaiting delivery reconciliation")

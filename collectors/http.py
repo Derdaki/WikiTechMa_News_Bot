@@ -57,7 +57,7 @@ class Http:
     def close(self):
         self.session.close()
 
-    def _request(self, url, params, headers, permitted):
+    def _request(self, url, params, headers, permitted, timeout):
         for _ in range(5):
             parsed = urlsplit(url)
             host = parsed.hostname
@@ -74,7 +74,7 @@ class Http:
                 raise SourceError("budget", "Collection request budget exhausted")
             self.requests += 1
             self.last_request[host] = time.monotonic()
-            response = self.session.get(url, params=params, headers=headers, timeout=(4, 10),
+            response = self.session.get(url, params=params, headers=headers, timeout=timeout,
                                         allow_redirects=False)
             if not response.is_redirect:
                 return response, host
@@ -89,8 +89,9 @@ class Http:
             return entry["body"]
         return zlib.decompress(base64.b64decode(entry["compressed"])).decode("utf-8")
 
-    def get(self, url, *, params=None, ttl=0, permitted=None, validate=None, cache=True):
-        key = digest(url + json.dumps(params or {}, sort_keys=True))
+    def get(self, url, *, params=None, ttl=0, permitted=None, validate=None, cache=True,
+            accept=None, attempts=None, timeout=(4, 10)):
+        key = digest(url + json.dumps(params or {}, sort_keys=True) + (accept or ""))
         cached = self.entries.get(key, {}) if cache else {}
         at = iso_datetime(cached.get("checked"))
         if at and (self.clock() - at).total_seconds() < ttl:
@@ -98,12 +99,15 @@ class Http:
             return self.body(cached)
         headers = {h: cached[k] for h, k in (("If-None-Match", "etag"),
                                              ("If-Modified-Since", "modified")) if cached.get(k)}
+        if accept:
+            headers["Accept"] = accept
         host = urlsplit(url).hostname
         spent = 0.0
-        for attempt in range(self.attempts):
+        attempts = self.attempts if attempts is None else attempts
+        for attempt in range(attempts):
             delay = None
             try:
-                response, host = self._request(url, params, headers, permitted)
+                response, host = self._request(url, params, headers, permitted, timeout)
                 status = response.status_code
                 if status == 304 and cached:
                     cached["checked"] = self.clock().isoformat()
@@ -141,7 +145,7 @@ class Http:
             delay = delay if delay is not None else min(45, 2 ** attempt + random.random())
             if error.code in {"429", "503", "mw_maxlag", "mw_ratelimited", "mw_readonly"}:
                 self.cooldowns[host] = (self.clock() + timedelta(seconds=delay)).isoformat()
-            if attempt + 1 == self.attempts or spent + delay > self.wait_budget:
+            if attempt + 1 == attempts or spent + delay > self.wait_budget:
                 raise error
             self.sleep(delay)
             spent += delay
