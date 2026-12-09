@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - v10-development
+      - main
 
 permissions:
   contents: read

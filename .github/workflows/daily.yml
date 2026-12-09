@@ -8,6 +8,15 @@ on:
     - cron: "0 18 * * 0"
       timezone: "Africa/Casablanca"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Collection mode"
+        type: choice
+        default: preview
+        options:
+          - preview
+          - state-preflight
+          - publish
 
 permissions:
   contents: read
@@ -18,7 +27,7 @@ concurrency:
 
 jobs:
   preview:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'preview'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,17 +41,18 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python bot.py --mode all --dry-run --quiet
 
-  publish:
+  runtime:
     if: >-
-      github.event_name == 'schedule' &&
-      github.ref_name == github.event.repository.default_branch &&
-      vars.WIKITECHMA_V10_LIVE == 'true'
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight') ||
+      (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+        vars.WIKITECHMA_V10_LIVE == 'true' &&
+        (github.event_name == 'schedule' ||
+          (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref_name }}
           persist-credentials: false
       - name: Verify private runtime repository
         env:
@@ -51,6 +61,10 @@ jobs:
         run: |
           if [[ ! "$STATE_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]; then
             echo "Set WIKITECHMA_STATE_REPOSITORY to a private runtime repository."
+            exit 1
+          fi
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "WIKITECHMA_STATE_TOKEN is required for private runtime checkpoints."
             exit 1
           fi
           test "$(gh api "repos/$STATE_REPOSITORY" --jq .private)" = true
@@ -64,14 +78,31 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
+      - name: Verify seeded publication history
+        run: |
+          python -c "from pathlib import Path; from storage.state import read_state; read_state(Path('.bot-state/seen.json'), require_existing=True)"
+      - name: Verify Actions can read and write private state
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight'
+        working-directory: .bot-state
+        run: |
+          ref="refs/heads/actions-preflight/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          head="$(git rev-parse HEAD)"
+          git push origin "$head:$ref"
+          trap 'git push origin ":$ref"' EXIT
+          test "$(git ls-remote --exit-code origin "$ref" | cut -f1)" = "$head"
+          sha256sum seen.json
+      - name: Preview against the private publication history
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight'
+        env:
+          STATE_FILE: ".bot-state/seen.json"
+        run: python bot.py --mode all --dry-run --quiet
       - name: Prepare repository-backed checkpoints
+        if: github.event_name == 'schedule' || inputs.mode == 'publish'
         run: |
           git -C .bot-state config user.name "github-actions[bot]"
           git -C .bot-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ ! -e .bot-state/seen.json ]; then
-            cp seen.json .bot-state/seen.json
-          fi
       - name: Collect and publish due updates
+        if: github.event_name == 'schedule' || inputs.mode == 'publish'
         env:
           DRY_RUN: "false"
           GIT_CHECKPOINT: "true"

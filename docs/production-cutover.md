@@ -1,22 +1,23 @@
 
-# WikiTechMa V10 production cutover
+# WikiTechMa V10 GitHub Actions cutover
 
-Use exactly one publishing scheduler and one authoritative state. During preparation, keep V9 publishing until the replacement can load the authoritative history and run a credential-free preview.
+Use one GitHub Actions publishing workflow and one private state repository. Keep V9 running during preparation.
 
-## Preflight
+## Prepare and verify access
 
-- Toolforge is preferred for ten-minute polling. Confirm that a Wikimedia developer account can SSH to Toolforge and can act as the bot's tool account. Confirm persistent state storage and protected Telegram environment variables on the tool account. Run deploy/toolforge/run.sh in dry-run mode before creating a scheduled job. [Toolforge Jobs framework](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Jobs_framework)
-- GitHub Actions is the alternative. Confirm repository secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID exist. Configure WIKITECHMA_STATE_REPOSITORY and WIKITECHMA_STATE_TOKEN for a private checkpoint repository. The separate administrator chat is optional. Keep WIKITECHMA_V10_LIVE unset until the switch. [Workflow and state configuration](../README.md#github-actions)
-- For either backend, verify the exact reviewed commit with all tests and a dry run. Review candidate reasons and previews, the WDQS web and query observations, and the public Phabricator source row. Preview files and historical template fixtures are for operator review.
+1. Create the private Derdaki/WikiTechMa_News_Bot_State repository. Configure WIKITECHMA_STATE_REPOSITORY in the bot repository's Actions variables. Keep the existing TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets.
+2. Create a fine-grained GitHub personal access token for only WikiTechMa_News_Bot_State, with repository Contents read and write and automatic Metadata read access. Save it directly as WIKITECHMA_STATE_TOKEN in the bot repository's Actions secrets. [Create the fine-grained token](https://github.com/settings/personal-access-tokens/new?name=WikiTechMa%20V10%20state&target_name=Derdaki&contents=write) · [Add the repository secret](https://github.com/Derdaki/WikiTechMa_News_Bot/settings/secrets/actions/new)
+3. Back up and provisionally seed the private state repository with the current default branch's seen.json. Dispatch daily.yml from v10-development with mode state-preflight. The run verifies private read and write access using a temporary branch, validates the seed, and previews against it without Telegram. Verify branch CI passes. Keep WIKITECHMA_V10_LIVE unset until the switch.
+4. GitHub can delay or drop scheduled runs. The single workflow polls due incidents every ten minutes, news every two hours, events and opportunities every six hours, and reminders daily. Sunday digest time is 18:00 in Africa/Casablanca.
 
 ## Switch in this order
 
-1. Disable the V9 GitHub Actions workflow on the default branch. Review queued and running jobs. Wait for any publisher already in progress to finish and checkpoint its delivery history. Confirm no V9 run can still publish.
-2. Fetch the latest default-branch seen.json after the last V9 job. Record its source commit and SHA-256. Make a backup and copy the exact file to the selected V10 runtime. Confirm the copied checksum matches and preview V10 against that copy. A live run refuses an absent or empty seed.
-3. For Toolforge, confirm the GitHub production workflow remains disabled. Verify that no other Toolforge job publishes to the channel. Enable live settings and load the single reviewed job. Use Toolforge jobs list to verify it. For GitHub Actions, keep Toolforge unscheduled. On the default branch, promote the reviewed changes without replacing seen.json, then set WIKITECHMA_V10_LIVE and re-enable the workflow. The public source repository runs the code and the private state repository receives the checkpoints.
-4. Check the first production run end to end. Confirm the selected scheduler, verified deployed commit, publication counts, and the private report. For Toolforge, inspect wiki-tech-ma-report.json under the persistent state directory. For GitHub Actions, inspect latest-collection-report.json in the private state repository. A successful collection can have zero Telegram messages.
-5. Compare any confirmed message IDs with the channel. Leave uncertain deliveries quarantined until reconciled. Preserve each checkpoint before sending again.
+1. Disable daily.yml while the default branch still runs V9. Confirm queued and running V9 publishers have drained. Allow already-running publishers to finish and checkpoint their deliveries.
+2. Fetch the latest default-branch seen.json after the drain. Record its source commit and SHA-256, keep a backup, and verify the exact bytes in the private runtime repository. If the provisional seed has advanced since preparation, update it with the post-drain V9 history. Preserve any unexpected existing runtime state for review.
+3. Promote the tested V10 development branch to main without replacing seen.json. On the promoted revision, run the test suite and a production dry run with the exact final seed. Keep the live gate unset during these checks. The V10 job requires a valid seed in the private state repository.
+4. Set WIKITECHMA_V10_LIVE to true and enable daily.yml. Dispatch it on the default branch with mode publish for a controlled collection. Manual publish and scheduled runs share the same concurrency group. Mode preview is read-only and is the default.
+5. Check the first production run end to end. Verify the scheduled and manual entry points use the same workflow, and compare its private seen.json and latest-collection-report.json checkpoints. Confirm Telegram message IDs when the report shows deliveries. A collection can succeed with zero deliveries. Leave uncertain outcomes quarantined until reconciled.
 
 ## Recovery
 
-Pause the active V10 scheduler before switching to any backup publisher. Preserve the latest V10 state and reconcile any uncertain messages before doing so. V9 does not understand the V10 queue or receipt schema. Resuming V9 from its pre-cutover backup risks replaying V10 posts. An operator should prefer resuming the compatible V10 code against its latest checkpoint.
+Disable the V10 publisher before restoring or transferring state. Preserve the latest compatible V10 checkpoint and reconcile uncertain deliveries before resuming. V9 cannot interpret the V10 delivery queue and replaying its pre-cutover history can duplicate posts already delivered by V10.
