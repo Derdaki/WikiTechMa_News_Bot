@@ -19,7 +19,7 @@ from models import UTC, Candidate, canonical_url, instant, iso_datetime
 from monitoring.collection import collect
 from monitoring.incidents import incident_version, official_corroboration
 from monitoring.schedule import active_deadlines, digest_candidate, due_modes, reminder_candidates
-from publishers.telegram import DeliveryError, Telegram, deliver, ordered_pending
+from publishers.telegram import DeliveryError, Telegram, deliver, in_cooldown, ordered_pending, record_cooldown
 from storage.state import (Store, atomic_json, duplicate, event_identity, event_version, legacy_duplicate,
                            mark_sent, publication_key, queue_candidate, read_state, recover)
 from validators.evidence import trusted, verify_event
@@ -275,7 +275,7 @@ def seed_daily_history(data, now):
 
 
 def admin_alert(data, report, sender, store, now):
-    if not sender.admin:
+    if not sender.admin or in_cooldown(data, utc_now()):
         return
     degraded = sorted(name for name, source in data["source_health"].items() if source["status"] == "degraded")
     network = sorted(name for name, observation in data["observations"].items()
@@ -314,6 +314,9 @@ def admin_alert(data, report, sender, store, now):
         sender.notify_admin(text)
     except DeliveryError as exc:
         report["administrator_alert_error"] = exc.code
+        if exc.code == "telegram_rate_limited":
+            record_cooldown(data, exc, utc_now())
+            store.save(data)
 
 
 def run(config, mode="auto", clock=utc_now, http_factory=Http):

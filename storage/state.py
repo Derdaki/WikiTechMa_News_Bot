@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -98,6 +99,29 @@ class Store:
         if self.git:
             self.git_save()
 
+    def _push_checkpoint(self, options):
+        # The local commit is immutable across retries, including after a lost response.
+        # A competing update is never overwritten.
+        transient = re.compile(
+            r"connection (?:reset|timed out)|failed to connect|could not resolve host|"
+            r"remote end hung up unexpectedly|the requested url returned error: (?:408|500|502|503|504)",
+            re.IGNORECASE,
+        )
+        command = ["git", "push", "origin", "HEAD"]
+        for delay in (1, 3, None):
+            try:
+                result = subprocess.run(
+                    command, **(options | {"stderr": subprocess.PIPE, "text": True, "errors": "replace"})
+                )
+                if result.returncode == 0:
+                    return
+                retryable = transient.search(result.stderr)
+            except subprocess.TimeoutExpired:
+                retryable = True
+            if not retryable or delay is None:
+                raise RuntimeError("Unable to push the private state checkpoint")
+            time.sleep(delay)
+
     def git_save(self, path=None):
         # A failed checkpoint propagates; callers must never submit after one.
         path = Path(path or self.path).resolve()
@@ -112,7 +136,7 @@ class Store:
                             "--", path.name], check=True, **options)
         elif check.returncode != 0:
             raise RuntimeError("Unable to inspect the state checkpoint")
-        subprocess.run(["git", "push", "origin", "HEAD"], check=True, **options)
+        self._push_checkpoint(options)
 
 
 def event_version(item):

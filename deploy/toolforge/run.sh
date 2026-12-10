@@ -1,8 +1,6 @@
-
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 set -eu
-cd "$HOME/WikiTechMa_News_Bot"
-export STATE_FILE="$HOME/wiki-tech-ma-state/seen.json"
-export REPORT_FILE="$HOME/wiki-tech-ma-state/wiki-tech-ma-report.json"
 umask 077
-exec .venv/bin/python bot.py --quiet
+cd "$HOME/WikiTechMa_News_Bot"
+exec python3 deploy/toolforge/dispatch.py "$@"

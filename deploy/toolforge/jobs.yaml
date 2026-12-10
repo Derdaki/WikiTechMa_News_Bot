@@ -1,5 +1,5 @@
-
-- name: wikitechma-v10
+# SPDX-License-Identifier: MIT
+- name: wikitechma-v10-tick
   image: python3.13
   command: "./WikiTechMa_News_Bot/deploy/toolforge/run.sh"
   schedule: "*/10 * * * *"

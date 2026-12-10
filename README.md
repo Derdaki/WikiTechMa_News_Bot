@@ -59,20 +59,20 @@ English output uses evidence selected from the official text and category-specif
 
 ## Deployment after review
 
-Use exactly one production scheduler pointing to one authoritative state. Follow the [cutover checklist](docs/production-cutover.md) before enabling live delivery. Before switching, let the V9 workflow finish and stop its recurring runs. Take the latest V9 seen.json from the default branch after the final V9 run. Preserve a backup and seed the V10 runtime with that file before the first publish operation. V10 migrates recognized legacy fields in place and stops on malformed state.
+Use one production publishing workflow with one authoritative state. Follow the [cutover checklist](docs/production-cutover.md) before enabling live delivery. Before switching, let the V9 workflow finish and stop its recurring runs. Take the latest V9 seen.json from the default branch after the final V9 run. Preserve a backup and seed the V10 runtime with that file before the first publish operation. V10 migrates recognized legacy fields in place and stops on malformed state.
 
 ### GitHub Actions
 
 1. Create a private Git repository and branch for runtime state. Commit the latest V9 seen.json there. Action concurrency covers production jobs in the bot repository. Remote state checkpoints are required before each Telegram submission and after its result.
-2. Set WIKITECHMA_STATE_REPOSITORY to owner/repo and, if needed, WIKITECHMA_STATE_BRANCH. Store a scoped contents read/write token for the state repository as WIKITECHMA_STATE_TOKEN. The public bot repository only needs read access in this workflow.
+2. Set WIKITECHMA_STATE_REPOSITORY to owner/repo, WIKITECHMA_STATE_REPOSITORY_ID to its numeric GitHub ID and, if needed, WIKITECHMA_STATE_BRANCH. Store a scoped contents read/write token for the state repository as WIKITECHMA_STATE_TOKEN. The public bot repository only needs read access in this workflow.
 3. Keep TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in repository secrets. Optionally set TELEGRAM_ADMIN_CHAT_ID to a separate chat. The publisher also verifies the resolved chat IDs before sending an administrator alert.
 4. Run state-preflight on the development branch before stopping V9. Follow the cutover checklist to promote the reviewed revision, enable WIKITECHMA_V10_LIVE, and start a controlled publish run.
 
-Manual runs default to preview. State-preflight verifies private read and write access and runs a dry collection against the seed. Manual publish requires the default branch and the same live gate and concurrency group as scheduled publishing. Workflow logs contain totals and health labels. Detailed audit data stays with the private runtime state. The private runtime repository also receives latest-collection-report.json. A failed or rejected Git state push stops the run.
+Manual runs default to preview. State-preflight verifies private read and write access and runs a dry collection against the seed. Manual publish requires the default branch and the same live gate and concurrency group as scheduled publishing. Workflow logs contain totals and health labels. Detailed audit data stays with the private runtime state. The private runtime repository also receives latest-collection-report.json. Transient state pushes retry the same commit. An unresolved or rejected push stops the run.
 
 ### Toolforge
 
-Use a Toolforge tool account. Place the reviewed checkout at $HOME/WikiTechMa_News_Bot, create its .venv with the Python image used by the job, and install requirements. Create $HOME/wiki-tech-ma-state, restrict its permissions to the tool account, and place the latest V9 history at $HOME/wiki-tech-ma-state/seen.json. Store the Telegram settings through Toolforge envvars. Leave DRY_RUN at its default for validation, then set it to false after approval and load deploy/toolforge/jobs.yaml through the Toolforge Jobs CLI. The wrapper writes the private report to that same state directory. Treat a restored backup as authoritative only when no other publisher has advanced the state. [Toolforge Jobs framework](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Jobs_framework)
+A Toolforge tool account can trigger the production GitHub Actions workflow every ten minutes. The workflow retains Telegram delivery and the private state repository. GitHub's native schedule also remains available. [Toolforge dispatcher setup](deploy/toolforge/README.md)
 
 ### Interrupted delivery
 
