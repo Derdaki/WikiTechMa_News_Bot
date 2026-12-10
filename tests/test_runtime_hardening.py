@@ -14,6 +14,7 @@ from monitoring.schedule import (due_modes, has_scheduled_work, overdue_collecti
                                  reminder_candidates, reminder_window)
 from publishers.telegram import DeliveryError, deliver
 from storage.state import Store, migrate, publication_key, queue_candidate, read_state, recover
+from storage.state_access import verify_anonymous_access
 from tests.test_v10 import NOW, item
 
 
@@ -91,6 +92,29 @@ class IncidentScheduleTests(unittest.TestCase):
         state["runs"]["incidents"] = (NOW + timedelta(minutes=3)).isoformat()
         self.assertNotIn("incidents", due_modes(Config(), state, NOW + timedelta(minutes=10), False)[0])
         self.assertIn("incidents", due_modes(Config(), state, NOW + timedelta(minutes=13), False)[0])
+
+
+class AnonymousPrivacyTests(unittest.TestCase):
+    def test_transient_api_failures_use_an_independent_git_privacy_check(self):
+        probe = Mock(side_effect=[403, 429, 401])
+        message = verify_anonymous_access("owner/state", "main", probe)
+        self.assertIn("HTTP 401", message)
+        self.assertEqual(probe.call_args.args,
+                         ("GET", "https://github.com/owner/state.git/info/refs?service=git-upload-pack"))
+
+    def test_any_public_api_or_git_response_stops_the_publisher(self):
+        for statuses in ([200], [404, 200], [403, 404, 200], [404, 429, 503]):
+            with self.subTest(statuses=statuses):
+                probe = Mock(side_effect=statuses)
+                with self.assertRaises(ValueError):
+                    verify_anonymous_access("owner/state", "main", probe)
+                self.assertEqual(probe.call_count, len(statuses))
+
+    def test_api_404s_require_no_extra_probe(self):
+        probe = Mock(side_effect=[404, 404])
+        self.assertIn("HTTP 404", verify_anonymous_access("owner/state", "private/runtime", probe))
+        self.assertTrue(probe.call_args.args[1].endswith("ref=private%2Fruntime"))
+        self.assertEqual(probe.call_count, 2)
 
 
 class GitHubRecoveryTests(unittest.TestCase):

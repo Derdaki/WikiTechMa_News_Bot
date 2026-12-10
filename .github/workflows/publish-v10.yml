@@ -99,17 +99,8 @@ jobs:
             echo "::error::The configured runtime repository failed the private identity check."
             exit 1
           fi
-          public_api="https://api.github.com/repos/$STATE_REPOSITORY"
-          repo_status=$(curl --disable --silent --show-error --max-time 10 --retry 2 \
-            --output /dev/null --write-out '%{http_code}' "$public_api")
-          state_status=$(curl --disable --silent --show-error --max-time 10 --retry 2 \
-            --head --get --data-urlencode "ref=$STATE_BRANCH" \
-            --output /dev/null --write-out '%{http_code}' "$public_api/contents/seen.json")
-          if [[ "$repo_status" != 404 || "$state_status" != 404 ]]; then
-            echo "::error::The runtime repository or its state did not deny anonymous GitHub access."
-            exit 1
-          fi
-          echo "Verified the configured repository ID and private visibility. Anonymous metadata and state returned HTTP 404."
+          echo "Verified the configured repository ID and private visibility."
+          python3 -m storage.state_access
       - uses: actions/checkout@v7
         with:
           repository: ${{ vars.WIKITECHMA_STATE_REPOSITORY }}
