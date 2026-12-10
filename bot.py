@@ -18,7 +18,8 @@ from formatters.messages import facts, render
 from models import UTC, Candidate, canonical_url, instant, iso_datetime
 from monitoring.collection import collect
 from monitoring.incidents import incident_version, official_corroboration
-from monitoring.schedule import active_deadlines, digest_candidate, due_modes, reminder_candidates
+from monitoring.schedule import (active_deadlines, digest_candidate, due_modes, overdue_collections,
+                                 reminder_candidates, reminder_window)
 from publishers.telegram import DeliveryError, Telegram, deliver, in_cooldown, ordered_pending, record_cooldown
 from storage.state import (Store, atomic_json, duplicate, event_identity, event_version, legacy_duplicate,
                            mark_sent, publication_key, queue_candidate, read_state, recover)
@@ -329,6 +330,7 @@ def run(config, mode="auto", clock=utc_now, http_factory=Http):
         modes, sunday = due_modes(config, data, now, mode == "all")
         if mode not in {"all", "auto"}:
             modes = [mode]
+        overdue = overdue_collections(config, data["runs"], modes, now)
         http = http_factory(config.user_agent, data["http_cache"])
         try:
             sources, candidates = collect(modes, http, now, data)
@@ -343,8 +345,11 @@ def run(config, mode="auto", clock=utc_now, http_factory=Http):
         for name in {"incidents", "news", "events"} & set(modes):
             data["runs"][name] = now.isoformat()
         if "reminders" in modes:
-            data["runs"]["reminders"] = str(now.astimezone(TZ).date())
-            for item in reminder_candidates(data["events"], now):
+            through, last_reminder = reminder_window(config, data["runs"], now)
+            if mode != "auto":
+                through, last_reminder = now.astimezone(TZ).date(), None
+            data["runs"]["reminders"] = str(through)
+            for item in reminder_candidates(data["events"], now, through=through, after=last_reminder):
                 key = publication_key(item)
                 if key not in data["sent"] and key not in data["queue"]:
                     queue_candidate(data, item, render(item, now), now)
@@ -367,7 +372,7 @@ def run(config, mode="auto", clock=utc_now, http_factory=Http):
         queue = Counter(row["state"] for row in data["queue"].values())
         degraded = sorted(name for name, row in sources.items() if row["status"] == "degraded")
         report = {
-            "version": "10.0", "at": now.isoformat(), "dry_run": config.dry_run, "modes": modes,
+            "version": "10.0", "at": now.isoformat(), "dry_run": config.dry_run, "modes": modes, "overdue_modes": overdue,
             "status": "degraded_collection" if degraded else "delivery_attention" if errors or queue["uncertain"]
                       else "published" if published else "collected_with_pending" if queue["pending"]
                       else "successful_no_news",
@@ -447,7 +452,7 @@ def main():
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as exc:
         print(f"WikiTechMa V10 stopped ({type(exc).__name__}). Check configuration and durable state.", file=sys.stderr)
         return 1
-    allowed = ["version", "at", "status", "dry_run", "modes", "candidates", "degraded_sources", "queue"]
+    allowed = ["version", "at", "status", "dry_run", "modes", "overdue_modes", "candidates", "degraded_sources", "queue"]
     result = {k: report[k] for k in allowed} if args.quiet else report
     print(json.dumps(result, ensure_ascii=True))
     return 0

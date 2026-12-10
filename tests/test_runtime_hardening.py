@@ -3,16 +3,17 @@ import json
 import subprocess
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
-from bot import admin_alert
-from config import Config
+from bot import admin_alert, record_event
+from config import Config, TZ
 from deploy.toolforge import dispatch
-from monitoring.schedule import due_modes
+from monitoring.schedule import (due_modes, has_scheduled_work, overdue_collections,
+                                 reminder_candidates, reminder_window)
 from publishers.telegram import DeliveryError, deliver
-from storage.state import Store, migrate, queue_candidate, read_state, recover
+from storage.state import Store, migrate, publication_key, queue_candidate, read_state, recover
 from tests.test_v10 import NOW, item
 
 
@@ -90,6 +91,75 @@ class IncidentScheduleTests(unittest.TestCase):
         state["runs"]["incidents"] = (NOW + timedelta(minutes=3)).isoformat()
         self.assertNotIn("incidents", due_modes(Config(), state, NOW + timedelta(minutes=10), False)[0])
         self.assertIn("incidents", due_modes(Config(), state, NOW + timedelta(minutes=13), False)[0])
+
+
+class GitHubRecoveryTests(unittest.TestCase):
+    def test_multiple_missed_ticks_each_schedule_one_collection(self):
+        morning = datetime(2026, 12, 10, 8, tzinfo=TZ)
+        yesterday = morning - timedelta(days=1)
+        state = migrate({"runs": {"incidents": yesterday.isoformat(), "news": yesterday.isoformat(),
+                                  "events": yesterday.isoformat(), "reminders": "2026-12-08"}})
+        config = Config()
+        modes, _ = due_modes(config, state, morning, False)
+        self.assertEqual(modes, ["incidents", "news", "events", "reminders"])
+        self.assertEqual(overdue_collections(config, state["runs"], modes, morning),
+                         ["incidents", "news", "events"])
+        through, previous = reminder_window(config, state["runs"], morning)
+        self.assertEqual(str(through), "2026-12-09")
+        self.assertEqual(str(previous), "2026-12-08")
+
+    def test_idle_gate_allows_due_work_and_queued_delivery_recovery(self):
+        state = migrate({"runs": {name: NOW.isoformat() for name in ("incidents", "news", "events")}})
+        state["runs"]["reminders"] = str(NOW.astimezone(TZ).date())
+        self.assertFalse(has_scheduled_work(Config(), state, NOW))
+        key = queue_candidate(state, item(), "message", NOW)
+        for status, expected in (("pending", True), ("sending", True), ("uncertain", False)):
+            state["queue"][key]["state"] = status
+            self.assertEqual(has_scheduled_work(Config(), state, NOW), expected)
+        self.assertTrue(has_scheduled_work(Config(), state, NOW + timedelta(hours=2)))
+
+    def test_sunday_digest_recovers_on_tuesday_once_then_expires(self):
+        state = migrate({})
+        tuesday = datetime(2026, 12, 15, 17, 30, tzinfo=TZ)
+        modes, digest_day = due_modes(Config(), state, tuesday, False)
+        self.assertIn("digest", modes)
+        self.assertEqual(str(digest_day), "2026-12-13")
+        state["runs"]["digest"] = str(digest_day)
+        self.assertNotIn("digest", due_modes(Config(), state, tuesday, False)[0])
+        state["runs"]["digest"] = "2026-12-06"
+        self.assertNotIn("digest", due_modes(Config(), state, tuesday + timedelta(hours=1), False)[0])
+
+    def test_deadline_recovery_preserves_notice_identity_and_stays_current(self):
+        state = migrate({})
+        parent = item("event", category="event", registration_deadline=(NOW + timedelta(days=7)).isoformat(),
+                      registration_url="https://meta.wikimedia.org/wiki/Event:Example", ma_eligibility="Confirmed")
+        record_event(state, parent, "event", NOW, True)
+        original = reminder_candidates(state["events"], NOW)[0]
+        next_day = NOW + timedelta(days=1)
+        record_event(state, parent, "event", next_day, True)
+        due = next_day.astimezone(TZ).date()
+        missed = reminder_candidates(state["events"], next_day, through=due, after=due - timedelta(days=2))
+        self.assertEqual(len(missed), 1)
+        self.assertEqual(missed[0].fields["days"], 6)
+        self.assertEqual(publication_key(missed[0]), publication_key(original))
+        self.assertEqual(reminder_candidates(state["events"], next_day, through=due,
+                                             after=due - timedelta(days=1)), [])
+
+    def test_day_of_recovery_requires_a_confirmed_future_closing_time(self):
+        until = NOW + timedelta(hours=3)
+        today = NOW.astimezone(TZ).date()
+        state = migrate({})
+        parent = item("event", category="event", registration_deadline=until.isoformat(),
+                      registration_url="https://meta.wikimedia.org/wiki/Event:Example", ma_eligibility="Confirmed")
+        record_event(state, parent, "event", NOW, True)
+        self.assertEqual(len(reminder_candidates(state["events"], NOW, through=today,
+                                                 after=today - timedelta(days=2))), 1)
+        self.assertEqual(reminder_candidates(state["events"], until, through=today,
+                                             after=today - timedelta(days=2)), [])
+        parent.fields["registration_deadline"] = str(today)
+        record_event(state, parent, "event", NOW, True)
+        self.assertEqual(reminder_candidates(state["events"], NOW, through=today,
+                                             after=today - timedelta(days=2)), [])
 
 
 class DispatchTests(unittest.TestCase):

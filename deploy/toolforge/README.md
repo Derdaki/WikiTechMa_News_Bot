@@ -1,4 +1,9 @@
-# WikiTechMa V10 Toolforge scheduler
+# Archived Toolforge dispatcher for WikiTechMa V10
+
+WikiTechMa production scheduling runs exclusively on GitHub Actions. The optional dispatcher source is retained for reference. Its installation instructions below refer to the retired daily.yml workflow, which stays disabled. The current production workflow has only GitHub schedules and its manual validation and publish modes.
+
+<details>
+<summary>Historical setup</summary>
 
 Toolforge submits a ten-minute UTC tick to the existing GitHub Actions workflow. GitHub Actions owns all collection, Telegram delivery, and private state. The GitHub cron continues to run and uses the same publishing job, concurrency group, and checkpoints. Weekly digests and daily reminders still use Africa/Casablanca.
 
@@ -13,3 +18,5 @@ The dispatcher checks queued and recent runs before sending a tick. It retries t
 5. Confirm the first GitHub run named `WikiTechMa tick YYYYMMDDTHHMMZ` finished and recorded a private collection report. The check job tests read access, and the first accepted tick confirms write access. Review Toolforge logs with `toolforge jobs logs wikitechma-v10-tick`.
 
 Delete the Toolforge job `wikitechma-v10-tick` to fall back to GitHub scheduling alone. Keep the GitHub workflow enabled.
+
+</details>

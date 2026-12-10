@@ -1,10 +1,19 @@
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from config import TZ
 from models import Candidate, date_value, instant, iso_datetime
 
 INTERVALS = {"incidents": "incident_minutes", "news": "news_minutes", "events": "event_minutes"}
+
+
+def reminder_window(config, runs, now):
+    local = now.astimezone(TZ)
+    through = local.date() - timedelta(days=local.hour < config.reminder_hour)
+    previous = date_value(runs.get("reminders"))
+    if isinstance(previous, datetime):
+        previous = previous.astimezone(TZ).date()
+    return through, previous
 
 
 def due_modes(config, data, now, force):
@@ -26,16 +35,29 @@ def due_modes(config, data, now, force):
                 due.append(mode)
         elif elapsed >= timedelta(minutes=minutes, seconds=-20):
             due.append(mode)
-    if force or (local.hour >= config.reminder_hour and runs.get("reminders") != str(local.date())):
+    through, last_reminder = reminder_window(config, runs, now)
+    if force or (through > last_reminder if last_reminder else through == local.date()):
         due.append("reminders")
-    # Catch a missed Sunday evening tick on Monday before noon Morocco time.
     sunday = local.date() - timedelta(days=(local.weekday() + 1) % 7)
-    if local.weekday() == 0:
-        sunday = local.date() - timedelta(days=1)
-    if (force or (local.weekday() == 6 and local.hour >= config.digest_hour) or
-            (local.weekday() == 0 and local.hour < 12)) and runs.get("digest") != str(sunday):
+    digest_at = datetime.combine(sunday, time(config.digest_hour), TZ)
+    if (force or timedelta() <= local - digest_at <= timedelta(days=2)) and runs.get("digest") != str(sunday):
         due.append("digest")
     return due, sunday
+
+
+def has_scheduled_work(config, data, now):
+    modes, _ = due_modes(config, data, now, False)
+    return bool(modes) or any(row["state"] in {"pending", "sending"} for row in data["queue"].values())
+
+
+def overdue_collections(config, runs, modes, now):
+    overdue = []
+    for mode in modes:
+        if mode in INTERVALS:
+            last = iso_datetime(runs.get(mode))
+            if last and now - last >= timedelta(minutes=2 * getattr(config, INTERVALS[mode])):
+                overdue.append(mode)
+    return overdue
 
 
 DEADLINES = (
@@ -69,18 +91,26 @@ def active_deadlines(events, now):
                    "funding": fields.get("funding") or fields.get("scholarship")}
 
 
-def reminder_candidates(events, now):
+def reminder_candidates(events, now, *, through=None, after=None):
+    today = now.astimezone(TZ).date()
+    through = through or today
+    first = max(after + timedelta(days=1), through - timedelta(days=1)) if after else through
     result = []
     for row in active_deadlines(events, now):
         parsed = instant(row["deadline"], TZ)
-        days = (parsed.astimezone(TZ).date() - now.astimezone(TZ).date()).days
-        if days not in {1, 7} or row["ma_eligibility"] == "Excluded":
+        deadline_day = parsed.astimezone(TZ).date()
+        days = (deadline_day - today).days
+        if days == 0 and not isinstance(date_value(row["deadline"]), datetime):
+            continue
+        notice = next((lead for lead in (1, 7)
+                       if first <= deadline_day - timedelta(days=lead) <= through), None)
+        if notice is None:
             continue
         event = events[row["event_key"]]
         checked = iso_datetime(event.get("checked"))
         if not checked or now - checked > timedelta(hours=18):
             continue
-        key = f'{row["event_key"]}|{row["kind"]}|{row["deadline"]}|{days}'
+        key = f'{row["event_key"]}|{row["kind"]}|{row["deadline"]}|{notice}'
         result.append(Candidate("reminder", key, row["title"], row["url"], "reminder",
                                 score=89, language="en", fields={**row, "days": days}))
     return result
