@@ -1,13 +1,16 @@
 
-name: WikiTechMa News Bot
+name: WikiTechMa V10 Publisher
 run-name: >-
-  ${{ github.event_name == 'schedule' && 'WikiTechMa scheduled collection' ||
-      inputs.mode == 'tick' && format('WikiTechMa tick {0}', inputs.tick_id) ||
+  ${{ github.event.schedule == '8,38 * * * *' && 'WikiTechMa recovery check' ||
+      github.event_name == 'schedule' && 'WikiTechMa scheduled collection' ||
       inputs.mode == 'publish' && 'WikiTechMa manual publish' || 'WikiTechMa validation' }}
 
 on:
   schedule:
     - cron: "3,13,23,33,43,53 * * * *"
+      timezone: "Africa/Casablanca"
+    # Two staggered checks per hour help when a primary tick is dropped.
+    - cron: "8,38 * * * *"
       timezone: "Africa/Casablanca"
     - cron: "0 18 * * 0"
       timezone: "Africa/Casablanca"
@@ -21,16 +24,15 @@ on:
           - preview
           - state-preflight
           - publish
-          - tick
-      tick_id:
-        description: "UTC ten-minute slot for an external tick (YYYYMMDDTHHMMZ)"
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: wikitechma-v10-${{ github.ref }}
+  group: >-
+    ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') &&
+        format('wikitechma-v10-{0}', github.ref) ||
+        format('wikitechma-v10-validation-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -45,7 +47,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install --disable-pip-version-check -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python bot.py --mode all --dry-run --quiet
 
@@ -55,22 +59,20 @@ jobs:
       (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
         vars.WIKITECHMA_V10_LIVE == 'true' &&
         (github.event_name == 'schedule' ||
-          (github.event_name == 'workflow_dispatch' && (inputs.mode == 'publish' || inputs.mode == 'tick'))))
+          (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      STATE_FILE: ".bot-state/seen.json"
+      INCIDENT_INTERVAL_MINUTES: ${{ vars.INCIDENT_INTERVAL_MINUTES }}
+      NEWS_INTERVAL_MINUTES: ${{ vars.NEWS_INTERVAL_MINUTES }}
+      EVENT_INTERVAL_MINUTES: ${{ vars.EVENT_INTERVAL_MINUTES }}
+      REMINDER_HOUR: ${{ vars.REMINDER_HOUR }}
+      DIGEST_HOUR: ${{ vars.DIGEST_HOUR }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Validate external tick
-        if: inputs.mode == 'tick'
-        env:
-          TICK_ID: ${{ inputs.tick_id }}
-        run: |
-          if [[ ! "$TICK_ID" =~ ^[0-9]{8}T([01][0-9]|2[0-3])[0-5]0Z$ ]]; then
-            echo "::error::A ten-minute UTC slot is required for an external tick."
-            exit 1
-          fi
       - name: Verify private runtime repository
         env:
           GH_TOKEN: ${{ secrets.WIKITECHMA_STATE_TOKEN }}
@@ -114,13 +116,34 @@ jobs:
           ref: ${{ vars.WIKITECHMA_STATE_BRANCH || 'main' }}
           path: .bot-state
           token: ${{ secrets.WIKITECHMA_STATE_TOKEN }}
+      - name: Verify seeded state and check for due work
+        id: plan
+        env:
+          PREFLIGHT: ${{ inputs.mode == 'state-preflight' }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from config import Config
+          from monitoring.schedule import has_scheduled_work
+          from storage.state_file import read_state
+
+          config = Config.environment(force_dry=True)
+          state = read_state(config.state_path, require_existing=True)
+          needed = os.environ["PREFLIGHT"] == "true" or has_scheduled_work(config, state, datetime.now(timezone.utc))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"work={str(needed).lower()}", file=output)
+          if not needed:
+              print("Idle tick. State validated; no collection or delivery is due.")
+          PY
       - uses: actions/setup-python@v7
+        if: steps.plan.outputs.work == 'true'
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
-      - name: Verify seeded publication history
-        run: |
-          python -c "from pathlib import Path; from storage.state import read_state; read_state(Path('.bot-state/seen.json'), require_existing=True)"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - if: steps.plan.outputs.work == 'true'
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
       - name: Verify Actions can read and write private state
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight'
         working-directory: .bot-state
@@ -133,20 +156,17 @@ jobs:
           sha256sum seen.json
       - name: Preview against the private publication history
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'state-preflight'
-        env:
-          STATE_FILE: ".bot-state/seen.json"
         run: python bot.py --mode all --dry-run --quiet
       - name: Prepare repository-backed checkpoints
-        if: github.event_name == 'schedule' || inputs.mode == 'publish' || inputs.mode == 'tick'
+        if: inputs.mode != 'state-preflight' && steps.plan.outputs.work == 'true'
         run: |
           git -C .bot-state config user.name "github-actions[bot]"
           git -C .bot-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Collect and publish due updates
-        if: github.event_name == 'schedule' || inputs.mode == 'publish' || inputs.mode == 'tick'
+        if: inputs.mode != 'state-preflight' && steps.plan.outputs.work == 'true'
         env:
           DRY_RUN: "false"
           GIT_CHECKPOINT: "true"
-          STATE_FILE: ".bot-state/seen.json"
           REPORT_FILE: ".bot-state/latest-collection-report.json"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -154,9 +174,4 @@ jobs:
           TRANSLATION_URL: ${{ vars.WIKITECHMA_TRANSLATION_URL }}
           TRANSLATION_API_KEY: ${{ secrets.WIKITECHMA_TRANSLATION_API_KEY }}
           MAX_ITEMS_PER_DAY: ${{ vars.MAX_ITEMS_PER_DAY }}
-          INCIDENT_INTERVAL_MINUTES: ${{ vars.INCIDENT_INTERVAL_MINUTES }}
-          NEWS_INTERVAL_MINUTES: ${{ vars.NEWS_INTERVAL_MINUTES }}
-          EVENT_INTERVAL_MINUTES: ${{ vars.EVENT_INTERVAL_MINUTES }}
-          REMINDER_HOUR: ${{ vars.REMINDER_HOUR }}
-          DIGEST_HOUR: ${{ vars.DIGEST_HOUR }}
         run: python bot.py --quiet
