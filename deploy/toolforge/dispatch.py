@@ -2,6 +2,7 @@
 """Trigger and observe the single WikiTechMa publisher on GitHub Actions."""
 
 import argparse
+import gzip
 import json
 import os
 import sys
@@ -18,6 +19,7 @@ REPOSITORY = "Derdaki/WikiTechMa_News_Bot"
 WORKFLOW = f"https://api.github.com/repos/{REPOSITORY}/actions/workflows/daily.yml"
 TICK_TITLE = "WikiTechMa tick "
 PUBLISH_TITLE = "WikiTechMa manual publish"
+RECENT_RUNS = "/runs?branch=main&per_page=10"
 SLOT_SECONDS = 600
 
 
@@ -56,8 +58,14 @@ def retry_until(headers, body, now):
     return None
 
 
+def response_body(response):
+    body = response.read()
+    return gzip.decompress(body) if response.headers.get("Content-Encoding") == "gzip" else body
+
+
 def api(token, endpoint="", payload=None):
-    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    headers = {"Accept": "application/vnd.github+json", "Accept-Encoding": "gzip",
+               "User-Agent": "WikiTechMa-Toolforge/10", "X-GitHub-Api-Version": "2022-11-28"}
     if payload is not None:
         headers["Content-Type"] = "application/json"
     request = Request(WORKFLOW + endpoint, data=None if payload is None else json.dumps(payload).encode(),
@@ -72,15 +80,19 @@ def api(token, endpoint="", payload=None):
                     return None
                 if response.status != 200:
                     raise UnknownResponse
-                return json.load(response)
+                return json.loads(response_body(response))
         except HTTPError as exc:
             if exc.code in {403, 429}:
-                until = retry_until(exc.headers, exc.read(8192), int(time.time()))
+                try:
+                    body = response_body(exc)
+                except (OSError, HTTPException, EOFError):
+                    body = b""
+                until = retry_until(exc.headers, body, int(time.time()))
                 if until is not None or exc.code == 429:
                     raise RateLimit(until or int(time.time()) + 60) from None
             if exc.code != 408 and exc.code < 500:
                 raise Rejected(f"GitHub returned HTTP {exc.code}") from None
-        except (URLError, OSError, HTTPException, ValueError):
+        except (URLError, OSError, HTTPException, ValueError, EOFError):
             pass
         if delay is None:
             raise UnknownResponse from None
@@ -118,7 +130,7 @@ def run_slot(journal, persist, github, now, log=print):
 
     posted = False
     try:
-        runs = github("/runs?branch=main&per_page=30")["workflow_runs"]
+        runs = github(RECENT_RUNS)["workflow_runs"]
         publishers = [run for run in runs if run["event"] == "schedule" or
                       run["display_title"] == PUBLISH_TITLE or run["display_title"].startswith(TICK_TITLE)]
         for run in publishers:

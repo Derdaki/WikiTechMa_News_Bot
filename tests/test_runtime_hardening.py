@@ -1,10 +1,11 @@
+import gzip
 import json
 import subprocess
 import tempfile
 import unittest
 from datetime import timedelta
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from bot import admin_alert
 from config import Config
@@ -97,6 +98,18 @@ class DispatchTests(unittest.TestCase):
     def run_tick(self, journal, github, now=None, persist=None):
         return dispatch.run_slot(journal, persist or Mock(), github, now or self.now, Mock())
 
+    @patch("deploy.toolforge.dispatch.build_opener")
+    def test_reads_compressed_github_runs(self, opener):
+        response = MagicMock()
+        response.status = 200
+        response.headers = {"Content-Encoding": "gzip"}
+        response.read.return_value = gzip.compress(b'{"workflow_runs":[]}')
+        opener.return_value.open.return_value.__enter__.return_value = response
+        self.assertEqual(dispatch.api("fixture-token", dispatch.RECENT_RUNS), {"workflow_runs": []})
+        request = opener.return_value.open.call_args.args[0]
+        self.assertEqual(request.get_header("Accept-encoding"), "gzip")
+        self.assertTrue(request.full_url.endswith(dispatch.RECENT_RUNS))
+
     def test_pending_or_successful_native_run_avoids_an_external_dispatch(self):
         for status, conclusion in [("queued", None), ("completed", "success")]:
             github = Mock(return_value={"workflow_runs": [{
@@ -104,7 +117,7 @@ class DispatchTests(unittest.TestCase):
                 "display_title": "WikiTechMa scheduled collection", "created_at": NOW.isoformat(),
             }]})
             self.assertTrue(self.run_tick({}, github))
-            github.assert_called_once_with("/runs?branch=main&per_page=30")
+            github.assert_called_once_with(dispatch.RECENT_RUNS)
 
     def test_dispatch_timeout_is_not_replayed_within_the_same_slot(self):
         state = {}
