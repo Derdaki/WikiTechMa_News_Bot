@@ -84,10 +84,22 @@ def ordered_pending(data):
                                            -pair[1]["item"]["score"], pair[1]["queued_at"]))
 
 
+def in_cooldown(data, now):
+    until = iso_datetime(data["runs"].get("telegram_retry_after"))
+    return bool(until and now < until)
+
+
+def record_cooldown(data, error, now):
+    if error.code == "telegram_rate_limited":
+        data["runs"]["telegram_retry_after"] = (now + timedelta(seconds=error.delay)).isoformat()
+
+
 def deliver(data, config, save, sender, clock):
     published, errors = [], []
     for key, row in ordered_pending(data):
         now = clock()
+        if in_cooldown(data, now):
+            break
         local_day = now.astimezone(TZ).date().isoformat()
         counts = data["counts"].setdefault(local_day, {})
         category = row["category"]
@@ -119,7 +131,9 @@ def deliver(data, config, save, sender, clock):
                 if row.pop("reserved_day", None):
                     counts["ordinary"] -= 1
                     counts["source:" + row["source"]] -= 1
-                row["retry_at"] = (clock() + timedelta(seconds=exc.delay)).isoformat()
+                failed_at = clock()
+                row["retry_at"] = (failed_at + timedelta(seconds=exc.delay)).isoformat()
+                record_cooldown(data, exc, failed_at)
             save(data)
             errors.append({"key": key, "code": exc.code, "state": row["state"]})
             break

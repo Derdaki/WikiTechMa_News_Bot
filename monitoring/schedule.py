@@ -13,8 +13,18 @@ def due_modes(config, data, now, force):
     due = []
     for mode, attr in INTERVALS.items():
         last = iso_datetime(runs.get(mode))
-        # Allow a small amount of runner jitter while keeping distinct polling cadences.
-        if force or not last or now - last >= timedelta(minutes=getattr(config, attr), seconds=-20):
+        minutes = getattr(config, attr)
+        if force or not last:
+            due.append(mode)
+            continue
+        elapsed = now - last
+        # Two triggers may land in the same slot. Allow runner jitter across slots
+        # while spacing the default incident checks at least eight minutes apart.
+        if mode == "incidents" and minutes == 10:
+            new_slot = int(now.timestamp()) // 600 > int(last.timestamp()) // 600
+            if new_slot and elapsed >= timedelta(minutes=8):
+                due.append(mode)
+        elif elapsed >= timedelta(minutes=minutes, seconds=-20):
             due.append(mode)
     if force or (local.hour >= config.reminder_hour and runs.get("reminders") != str(local.date())):
         due.append("reminders")

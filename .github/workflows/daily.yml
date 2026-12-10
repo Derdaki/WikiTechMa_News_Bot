@@ -1,5 +1,9 @@
 
 name: WikiTechMa News Bot
+run-name: >-
+  ${{ github.event_name == 'schedule' && 'WikiTechMa scheduled collection' ||
+      inputs.mode == 'tick' && format('WikiTechMa tick {0}', inputs.tick_id) ||
+      inputs.mode == 'publish' && 'WikiTechMa manual publish' || 'WikiTechMa validation' }}
 
 on:
   schedule:
@@ -17,6 +21,10 @@ on:
           - preview
           - state-preflight
           - publish
+          - tick
+      tick_id:
+        description: "UTC ten-minute slot for an external tick (YYYYMMDDTHHMMZ)"
+        type: string
 
 permissions:
   contents: read
@@ -47,17 +55,28 @@ jobs:
       (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
         vars.WIKITECHMA_V10_LIVE == 'true' &&
         (github.event_name == 'schedule' ||
-          (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')))
+          (github.event_name == 'workflow_dispatch' && (inputs.mode == 'publish' || inputs.mode == 'tick'))))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Validate external tick
+        if: inputs.mode == 'tick'
+        env:
+          TICK_ID: ${{ inputs.tick_id }}
+        run: |
+          if [[ ! "$TICK_ID" =~ ^[0-9]{8}T([01][0-9]|2[0-3])[0-5]0Z$ ]]; then
+            echo "::error::A ten-minute UTC slot is required for an external tick."
+            exit 1
+          fi
       - name: Verify private runtime repository
         env:
           GH_TOKEN: ${{ secrets.WIKITECHMA_STATE_TOKEN }}
           STATE_REPOSITORY: ${{ vars.WIKITECHMA_STATE_REPOSITORY }}
+          STATE_REPOSITORY_ID: ${{ vars.WIKITECHMA_STATE_REPOSITORY_ID }}
+          STATE_BRANCH: ${{ vars.WIKITECHMA_STATE_BRANCH || 'main' }}
         run: |
           if [[ ! "$STATE_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]; then
             echo "Set WIKITECHMA_STATE_REPOSITORY to a private runtime repository."
@@ -67,7 +86,28 @@ jobs:
             echo "WIKITECHMA_STATE_TOKEN is required for private runtime checkpoints."
             exit 1
           fi
-          test "$(gh api "repos/$STATE_REPOSITORY" --jq .private)" = true
+          if [[ ! "$STATE_REPOSITORY_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Set WIKITECHMA_STATE_REPOSITORY_ID to the verified private repository ID."
+            exit 1
+          fi
+          reply=$(gh api "repos/$STATE_REPOSITORY" --jq '[.id,.full_name,.private,.visibility] | @tsv')
+          IFS=$'\t' read -r actual_id actual_name private visibility <<< "$reply"
+          if [[ "$actual_id" != "$STATE_REPOSITORY_ID" || "${actual_name,,}" != "${STATE_REPOSITORY,,}" ||
+                "$private" != true || "$visibility" != private ]]; then
+            echo "::error::The configured runtime repository failed the private identity check."
+            exit 1
+          fi
+          public_api="https://api.github.com/repos/$STATE_REPOSITORY"
+          repo_status=$(curl --disable --silent --show-error --max-time 10 --retry 2 \
+            --output /dev/null --write-out '%{http_code}' "$public_api")
+          state_status=$(curl --disable --silent --show-error --max-time 10 --retry 2 \
+            --head --get --data-urlencode "ref=$STATE_BRANCH" \
+            --output /dev/null --write-out '%{http_code}' "$public_api/contents/seen.json")
+          if [[ "$repo_status" != 404 || "$state_status" != 404 ]]; then
+            echo "::error::The runtime repository or its state did not deny anonymous GitHub access."
+            exit 1
+          fi
+          echo "Verified the configured repository ID and private visibility. Anonymous metadata and state returned HTTP 404."
       - uses: actions/checkout@v7
         with:
           repository: ${{ vars.WIKITECHMA_STATE_REPOSITORY }}
@@ -97,12 +137,12 @@ jobs:
           STATE_FILE: ".bot-state/seen.json"
         run: python bot.py --mode all --dry-run --quiet
       - name: Prepare repository-backed checkpoints
-        if: github.event_name == 'schedule' || inputs.mode == 'publish'
+        if: github.event_name == 'schedule' || inputs.mode == 'publish' || inputs.mode == 'tick'
         run: |
           git -C .bot-state config user.name "github-actions[bot]"
           git -C .bot-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Collect and publish due updates
-        if: github.event_name == 'schedule' || inputs.mode == 'publish'
+        if: github.event_name == 'schedule' || inputs.mode == 'publish' || inputs.mode == 'tick'
         env:
           DRY_RUN: "false"
           GIT_CHECKPOINT: "true"
